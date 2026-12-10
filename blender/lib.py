@@ -303,6 +303,8 @@ def _load_detail(name, kind, size):
     path = os.path.join(TEX_DIR, f"{name}_{kind}.jpg")
     img = bpy.data.images.load(path)
     img.name = f"T_{name}_{kind}"
+    if kind != "diff":
+        img.colorspace_settings.name = "Non-Color"   # before scaling: changing it reloads the file
     if img.size[0] != size:
         img.scale(size, size)
     if kind == "diff":
@@ -316,10 +318,15 @@ def _load_detail(name, kind, size):
         rgb = np.clip(rgb, 0.0, 1.0)
         px[:, :3] = np.where(rgb <= 0.0031308, rgb * 12.92, 1.055 * rgb ** (1 / 2.4) - 0.055)
         img.pixels.foreach_set(px.ravel())
-    else:
-        img.colorspace_settings.name = "Non-Color"
-    img.pack()
-    return img
+    # copy into a fresh in-memory image: the exporter otherwise re-reads the full-size file
+    px = np.empty(size * size * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    out = bpy.data.images.new(f"{name}_{kind}", size, size, alpha=False)
+    out.colorspace_settings.name = img.colorspace_settings.name
+    out.pixels.foreach_set(px)
+    out.pack()
+    bpy.data.images.remove(img)
+    return out
 
 
 _tex_cache = {}
@@ -347,8 +354,8 @@ def make_material(cls, tex_size=1024):
         for kind in ("diff", "nor", "rough"):
             key = (tex, kind)
             if key not in _tex_cache:
-                small = tex in ("bark", "planks", "stone", "path", "plaster")
-                _tex_cache[key] = _load_detail(tex, kind, 512 if small else tex_size)
+                small = tex in ("bark", "planks", "stone", "path", "plaster", "veneer")
+                _tex_cache[key] = _load_detail(tex, kind, min(tex_size, 256 if small and kind != "diff" else 512 if small else tex_size))
             node = nt.nodes.new("ShaderNodeTexImage")
             node.image = _tex_cache[key]
             nt.links.new(uvn.outputs["UV"], node.inputs["Vector"])
@@ -490,9 +497,8 @@ def bake_lightmap(ob, size, out_path, samples=64):
     out.colorspace_settings.name = "Non-Color"
     out.pixels.foreach_set(px.ravel())
     out.filepath_raw = out_path
-    out.file_format = "JPEG"
-    scene.render.image_settings.quality = 90
-    out.save()
+    out.file_format = "WEBP"
+    out.save(quality=82)
     bpy.data.images.remove(img)
     bpy.data.images.remove(out)
     for mat in me.materials:

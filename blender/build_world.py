@@ -2,7 +2,7 @@
 
 Run from the repository root:
 
-    blender -b -P blender/build_world.py -- [--no-bake] [--preview] [--poster] [--sky]
+    blender -b -P blender/build_world.py -- [--draft] [--keep-lightmaps] [--no-bake] [--preview] [--poster] [--sky]
 
 Outputs:
     blender/world.blend            the editable scene
@@ -264,10 +264,10 @@ def build_nature(B, G, TF):
                               n=6, spread=0.6)
     # tufts of longer grass
     n = 0
-    while n < 520:
+    while n < 300:
         x, y = rng.uniform(-21, 21), rng.uniform(-21, 21)
         if free_spot(x, y, -0.9) and terrain.zone(Vector((x, y))) == "grass":
-            props.grass_tuft(TF, ground(x, y, -0.02), rng.choice(terrain.GRASS), n=rng.randint(4, 7), h=rng.uniform(0.18, 0.34))
+            props.grass_tuft(TF, ground(x, y, -0.02), rng.choice(terrain.GRASS), n=rng.randint(3, 5), h=rng.uniform(0.2, 0.36))
             n += 1
     # rim rocks
     for i in range(26):
@@ -533,9 +533,9 @@ def render(scene, cam, path, res=(1280, 720), samples=48):
     scene.render.resolution_percentage = 100
     scene.render.filepath = path
     ext = os.path.splitext(path)[1].lower()
-    fmt = {".jpg": "JPEG", ".jpeg": "JPEG", ".hdr": "HDR"}.get(ext, "PNG")
+    fmt = {".jpg": "JPEG", ".jpeg": "JPEG", ".hdr": "HDR", ".webp": "WEBP"}.get(ext, "PNG")
     scene.render.image_settings.file_format = fmt
-    scene.render.image_settings.quality = 88
+    scene.render.image_settings.quality = 80 if fmt == "WEBP" else 88
     scene.view_settings.view_transform = "Standard" if fmt == "HDR" or "sky" in path else "AgX"
     scene.view_settings.look = "None" if fmt == "HDR" or "sky" in path else "AgX - Medium High Contrast"
     bpy.ops.render.render(write_still=True)
@@ -550,7 +550,7 @@ def main():
     scene = reset_scene()
     rng = random.Random(7)
 
-    mats = {cls: make_material(cls) for cls in lib.MATERIALS}
+    mats = {cls: make_material(cls, tex_size=512) for cls in lib.MATERIALS}
     mats["glow"] = mat_glow("M_glow", strength=11.0)
     mats["cloud"] = mat_flat("M_cloud", srgb("#f4eefc"), roughness=1.0)
     m_water = mat_flat("M_water", srgb("#2f8fb0"), roughness=0.06)
@@ -659,11 +659,13 @@ def main():
         for ob in baked:
             if only and ob.name not in only:
                 continue
+            if "--keep-lightmaps" in ARGS and os.path.exists(os.path.join(lm_dir, f"{ob.name}.webp")):
+                continue   # geometry unchanged: reuse the existing bake
             size = LIGHTMAP_SIZE.get(ob.name, 256 if ob.name.startswith(("Float_", "Spin_")) else 1024)
             samples = 40 if size >= 2048 else 56
             if "--draft" in ARGS:
                 size = max(128, size // 4)
-            bake_lightmap(ob, size, os.path.join(lm_dir, f"{ob.name}.jpg"),
+            bake_lightmap(ob, size, os.path.join(lm_dir, f"{ob.name}.webp"),
                           samples=24 if "--draft" in ARGS else samples)
             print("baked", ob.name, size, flush=True)
         for ob in hidden_for_bake:
@@ -682,11 +684,11 @@ def main():
         filepath=glb, export_format="GLB", export_apply=True, export_yup=True,
         export_vertex_color="ACTIVE", export_all_vertex_colors=False,
         export_active_vertex_color_when_no_material=True,
-        export_image_format="WEBP", export_image_quality=70,
+        export_image_format="WEBP", export_image_quality=62,
         export_cameras=False, export_lights=False, export_animations=False,
-        export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
-        export_draco_position_quantization=14, export_draco_normal_quantization=10,
-        export_draco_color_quantization=10, export_draco_texcoord_quantization=12,
+        export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=10,
+        export_draco_position_quantization=14, export_draco_normal_quantization=8,
+        export_draco_color_quantization=8, export_draco_texcoord_quantization=12,
     )
     print("exported", glb, os.path.getsize(glb) // 1024, "KB", flush=True)
 
@@ -727,7 +729,7 @@ def main():
         for o in scene.objects:
             if o.type in ("MESH", "LIGHT"):
                 o.hide_render = True
-        render(scene, ob, os.path.join(OUT, "sky.jpg"), (4096, 2048), 12)
+        render(scene, ob, os.path.join(OUT, "sky.webp"), (4096, 2048), 12)
         # small HDR environment for reflections: the same sky plus a soft sun
         disc = bpy.data.meshes.new("SunDisc")
         import bmesh as _bm
@@ -740,7 +742,7 @@ def main():
         scene.collection.objects.link(dob)
         dob.location = SUN_DIR * 900.0
         cam.clip_end = 3000
-        render(scene, ob, os.path.join(OUT, "env.hdr"), (512, 256), 24)
+        render(scene, ob, os.path.join(OUT, "env.hdr"), (256, 128), 32)
         bpy.data.objects.remove(dob)
         for o in scene.objects:
             o.hide_render = False

@@ -71,9 +71,10 @@ async function boot() {
     const a = world.villages[id].screen.aspect;
     const top = 70, bottom = 118, side = Math.max(28, W * 0.05);
     const availW = W - side * 2, availH = H - top - bottom;
-    const w = Math.min(availW, availH * a), h = w / a;
+    // a little short of filling the space, so the device around the screen stays in view
+    const w = Math.min(availW, availH * a) * 0.88, h = w / a;
     let value;
-    if (w < 640 || h < 420) {
+    if (w < 580 || h < 390) {
       const hh = Math.max(H * 1.1, (W * 1.1) / a); // fill the whole view with the glass
       value = { cx: W / 2, cy: H / 2, w: hh * a, h: hh, immersive: true };
     } else {
@@ -86,7 +87,7 @@ async function boot() {
   world.setLayout(layoutFor);
   const setIntroShift = () => {
     const wide = window.innerWidth >= 900;
-    world.setIntroShift(wide ? 0.15 : 0, wide ? 0 : 0.03);
+    world.setIntroShift(0, wide ? 0.085 : 0.07); // the island sits in the middle; the text fits around it
   };
   setIntroShift();
 
@@ -224,6 +225,13 @@ async function boot() {
     if (shown) sizeScreen(shown);
   });
 
+  // the pane of glass in front of a screen slides a few pixels against the pointer
+  const glass = { x: 0, y: 0, tx: 0, ty: 0 };
+  window.addEventListener("pointermove", (e) => {
+    glass.tx = (e.clientX / window.innerWidth - 0.5) * -14;
+    glass.ty = (e.clientY / window.innerHeight - 0.5) * -10;
+  }, { passive: true });
+
   // ---- every frame: stick labels and the active screen to the 3D scene ----
   const pt = {};
   world.onFrame(() => {
@@ -241,6 +249,12 @@ async function boot() {
     if (st.mode === "flying" && st.target && st.progress > 0.8 && shown !== st.target) switchOn(st.target);
     if (shown) {
       const el = sections[shown];
+      if (!reducedMotion && (Math.abs(glass.tx - glass.x) > 0.05 || Math.abs(glass.ty - glass.y) > 0.05)) {
+        glass.x += (glass.tx - glass.x) * 0.12;
+        glass.y += (glass.ty - glass.y) * 0.12;
+        el.style.setProperty("--gx", `${glass.x.toFixed(2)}px`);
+        el.style.setProperty("--gy", `${glass.y.toFixed(2)}px`);
+      }
       if (!el.classList.contains("is-immersive")) {
         const L = layoutFor(shown);
         el.style.transform = quadMatrix(Math.round(L.w), Math.round(L.h), world.screenCorners(shown));

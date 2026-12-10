@@ -8,7 +8,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { BokehPass } from "three/addons/postprocessing/BokehPass.js";
+import { Pass, FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 
 export const VILLAGE_IDS = ["about", "demos", "articles", "tools"];
@@ -125,8 +125,29 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
   renderer.toneMappingExposure = EXPOSURE;
 
   const coarse = matchMedia("(pointer: coarse)").matches;
-  let pixelRatio = quality === "low" ? 1 : Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2);
-  let bloomOn = quality !== "low";
+
+  // Quality tiers, best first. The viewer starts on a tier that suits the device and
+  // steps down while frames stay slow, so weaker computers trade polish for smoothness.
+  const TIERS = [
+    { px: 1.5, msaa: 4, dof: true, bloom: true },
+    { px: 1.25, msaa: 4, dof: true, bloom: true },
+    { px: 1.0, msaa: 2, dof: false, bloom: true },
+    { px: 1.0, msaa: 0, dof: false, bloom: false },
+    { px: 0.75, msaa: 0, dof: false, bloom: false },
+  ];
+  let tier = 0;
+  if (quality === "low") tier = 3;
+  else if (quality === "auto") {
+    let gpu = "";
+    try {
+      const gl = renderer.getContext();
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "");
+    } catch { /* not available */ }
+    if (/swiftshader|llvmpipe|software/i.test(gpu)) tier = 3;
+    else if (coarse || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4) tier = 1;
+  }
+  let pixelRatio = Math.min(window.devicePixelRatio || 1, TIERS[tier].px);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#06041a");
@@ -150,12 +171,12 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
       gltfLoader.load(new URL("../assets/world/world.glb", import.meta.url).href, res,
         (e) => { if (e.total) { glbPart = e.loaded / e.total; report(); } }, rej)),
     new Promise((res) =>
-      texLoader.load(new URL("../assets/world/sky.jpg", import.meta.url).href,
+      texLoader.load(new URL("../assets/world/sky.webp", import.meta.url).href,
         (t) => { others++; report(); res(t); }, undefined, () => { others++; report(); res(null); })),
     new Promise((res) =>
       new HDRLoader(manager).load(new URL("../assets/world/env.hdr", import.meta.url).href,
         (t) => { others++; report(); res(t); }, undefined, () => { others++; report(); res(null); })),
-    ...LIGHTMAPPED.map((name) => loadTex(`lm/${name}.jpg`)),
+    ...LIGHTMAPPED.map((name) => loadTex(`lm/${name}.webp`)),
   ]);
   glbPart = 1;
   report();
@@ -419,20 +440,84 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
 
   // ---- post-processing ----
   const size = new THREE.Vector2(1, 1);
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
-  const composer = new EffectComposer(renderer, target);
+  const makeTarget = (samples) => {
+    const t = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples });
+    t.depthTexture = new THREE.DepthTexture(1, 1); // read by the depth-of-field pass
+    return t;
+  };
+  const composer = new EffectComposer(renderer, makeTarget(TIERS[tier].msaa));
   composer.addPass(new RenderPass(scene, camera));
-  // depth of field: the island reads as a photographed miniature
-  const bokeh = new BokehPass(scene, camera, { focus: 70, aperture: 0.00006, maxblur: 0.006 });
-  bokeh.materialBokeh.fragmentShader = bokeh.materialBokeh.fragmentShader.replace(
-    "float factor = ( focus + viewZ );",
-    "float factor = ( - viewZ > 240.0 ) ? 0.0 : ( focus + viewZ );", // keep the far sky crisp
-  );
-  bokeh.enabled = quality !== "low";
+
+  // Depth of field: the island reads as a photographed miniature. One 16-tap pass
+  // that reuses the depth the scene already rendered.
+  class DofPass extends Pass {
+    constructor() {
+      super();
+      this.uniforms = {
+        tColor: { value: null }, tDepth: { value: null },
+        focus: { value: 70 }, aperture: { value: 0.00006 }, maxblur: { value: 0.006 },
+        cameraNear: { value: 0.3 }, cameraFar: { value: 2500 }, aspect: { value: 1 },
+      };
+      this.material = new THREE.ShaderMaterial({
+        uniforms: this.uniforms,
+        vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: /* glsl */ `
+          #include <packing>
+          uniform sampler2D tColor; uniform sampler2D tDepth;
+          uniform float focus, aperture, maxblur, cameraNear, cameraFar, aspect;
+          varying vec2 vUv;
+          void main() {
+            float dist = - perspectiveDepthToViewZ(texture2D(tDepth, vUv).x, cameraNear, cameraFar);
+            // the far sky stays crisp
+            float r = dist > 240.0 ? 0.0 : min(abs(dist - focus) * aperture, maxblur);
+            vec4 col = texture2D(tColor, vUv);
+            if (r > 0.0005) {
+              vec2 asp = vec2(1.0, aspect);
+              for (int i = 0; i < 16; i++) {
+                float fi = float(i) + 0.5;
+                float a = fi * 2.39996323;
+                col += texture2D(tColor, vUv + vec2(cos(a), sin(a)) * sqrt(fi / 16.0) * r * asp);
+              }
+              col /= 17.0;
+            }
+            gl_FragColor = col;
+          }`,
+      });
+      this.quad = new FullScreenQuad(this.material);
+    }
+    render(r, writeBuffer, readBuffer) {
+      this.uniforms.tColor.value = readBuffer.texture;
+      this.uniforms.tDepth.value = readBuffer.depthTexture;
+      this.uniforms.cameraNear.value = camera.near;
+      this.uniforms.cameraFar.value = camera.far;
+      this.uniforms.aspect.value = camera.aspect;
+      r.setRenderTarget(this.renderToScreen ? null : writeBuffer);
+      this.quad.render(r);
+    }
+  }
+  const bokeh = new DofPass();
   composer.addPass(bokeh);
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.36, 0.7, 0.98);
   composer.addPass(bloom);
-  composer.addPass(new OutputPass());
+  // final pass: tone mapping, then a light film grade and lens vignette in the same shader
+  const output = new OutputPass();
+  output.material.fragmentShader = output.material.fragmentShader.replace(/\}\s*$/, `
+      vec3 graded = mix(vec3(dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722))), gl_FragColor.rgb, 1.15);
+      graded = (graded - 0.5) * 1.12 + 0.5;
+      vec2 vq = (vUv - vec2(0.5, 0.54)) * vec2(1.0, 1.12);
+      graded *= 1.0 - 0.5 * smoothstep(0.42, 0.98, length(vq));
+      gl_FragColor.rgb = clamp(graded, 0.0, 1.0);
+    }`);
+  composer.addPass(output);
+
+  function applyTier() {
+    const t = TIERS[tier];
+    bokeh.enabled = t.dof;
+    bloom.enabled = t.bloom;
+    if (composer.renderTarget1.samples !== t.msaa) composer.reset(makeTarget(t.msaa));
+    pixelRatio = Math.min(window.devicePixelRatio || 1, t.px);
+  }
+  applyTier();
 
   // ---- camera rig ----
   const orbit = { theta: -0.62, phi: 1.1, zoom: 1, vTheta: 0, radius: 60, auto: !reducedMotion };
@@ -453,7 +538,7 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
     const half = THREE.MathUtils.degToRad(FOV / 2);
     const hHalf = Math.atan(Math.tan(half) * aspect);
     const fitW = (aspect < 1 ? 23.5 : 36) / Math.tan(hHalf);
-    return Math.max(74, fitW) * orbit.zoom;
+    return Math.max(82, fitW * 1.06) * orbit.zoom;
   }
 
   function orbitPose(out) {
@@ -685,8 +770,10 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
   timer.connect(document);
   let elapsed = 0;
   let lastScreenDraw = 0;
-  let slow = 0;
   let frames = 0;
+  let spent = 0;
+  let lastAvg = 0;
+  let adapting = true;
   let running = true;
   let tick = 0;
 
@@ -747,7 +834,8 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
     if (!running) return;
     requestAnimationFrame(loop);
     timer.update();
-    const dt = Math.min(timer.getDelta(), 0.1);
+    const rawDt = timer.getDelta();
+    const dt = Math.min(rawDt, 0.1);
     animate(reducedMotion ? dt * 0.35 : dt);
     updateCamera(dt);
     for (const cb of frameCbs) cb(dt, elapsed);
@@ -755,21 +843,31 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
     // behind an open screen the scene is mostly hidden: draw it at half rate
     tick++;
     if (state.mode === "screen" && tick % 2 && Math.abs(parallax.x - pointer.x) < 0.02) return;
-    if (bloomOn) composer.render(dt);
-    else renderer.render(scene, camera);
+    composer.render(dt);
 
-    // step quality down once if the device cannot keep up
-    if (quality === "auto") {
+    // step quality down while the device cannot keep up (never back up, to avoid flicker)
+    if (quality === "auto" && adapting && rawDt < 0.25) {
       frames++;
-      if (dt > 0.045) slow++;
-      if (frames === 150) {
-        if (slow > 70) {
-          if (pixelRatio > 1) { pixelRatio = 1; resize(); }
-          else if (bokeh.enabled) { bokeh.enabled = false; }
-          else if (bloomOn) { bloomOn = false; }
+      if (frames > 30) spent += rawDt;           // skip the first frames: shaders are still compiling
+      if (frames === 120) {
+        const avg = spent / 90;
+        if (lastAvg && avg > lastAvg * 0.92) {
+          // the last step did not help (the screen itself may refresh slowly): undo it and stop
+          tier = Math.max(0, tier - 1);
+          adapting = false;
+          applyTier();
+          resize();
+        } else if (avg > 1 / 44 && tier < TIERS.length - 1) {
+          lastAvg = avg;
+          tier++;
+          applyTier();
+          resize();
+        } else {
+          adapting = avg > 1 / 44 ? false : adapting;
+          lastAvg = 0;
         }
         frames = 0;
-        slow = 0;
+        spent = 0;
       }
     }
   }
@@ -810,5 +908,8 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
     },
     snapshotPose() { orbitPose(pose); camera.position.copy(pose.pos); camera.quaternion.copy(pose.quat); },
     render() { composer.render(0); },
+    get tier() { return tier; },
+    /** Force a quality tier (0 best). Stops automatic adjustment. */
+    setTier(n) { tier = Math.max(0, Math.min(TIERS.length - 1, n)); adapting = false; applyTier(); resize(); },
   };
 }

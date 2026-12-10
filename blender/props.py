@@ -31,14 +31,14 @@ def pine(B, M, h=2.2, color=srgb("#2f7d5b"), trunk=WOOD_DARK):
     color, trunk = tag(color, "foliage"), tag(BARK if trunk is WOOD_DARK else trunk, "bark")
     rng = B.rng
     B.cyl(0.06 * h, 0.035 * h, h * 0.55, M, trunk, segs=8, jitter=0.0)
-    tiers = 5
+    tiers = 4
     for i in range(tiers):
         t = i / (tiers - 1)
         r = h * (0.36 - 0.25 * t)
         hh = h * (0.34 - 0.08 * t)
         z = h * (0.16 + 0.6 * t)
         bm = _bm.new()
-        _bm.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=18, radius1=r, radius2=1e-4, depth=hh)
+        _bm.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=14, radius1=r, radius2=1e-4, depth=hh)
         _bm.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-3)
         off = rng.uniform(0, 40)
         for k, v in enumerate(bm.verts):
@@ -58,10 +58,10 @@ def round_tree(B, M, h=2.0, color=srgb("#5fb24f"), trunk=WOOD):
     rng = B.rng
     for a0 in (0.4, 2.5, 4.6):   # a few limbs
         B.cyl(0.03 * h, 0.012 * h, h * 0.3, M @ T(0, 0, h * 0.42) @ Rz(a0 + rng.uniform(-0.4, 0.4)) @ Ry(0.75), trunk, segs=6, jitter=0.0)
-    B.ico(0.36 * h, M @ T(0, 0, h * 0.74) @ S(1, 1, 0.86), color, sub=3, noise_amt=0.15, detail=0.045, jitter=0.0)
-    for _ in range(4):
+    B.ico(0.36 * h, M @ T(0, 0, h * 0.74) @ S(1, 1, 0.86), color, sub=2, noise_amt=0.17, detail=0.03, jitter=0.0)
+    for _ in range(3):
         a = rng.uniform(0, TAU)
-        B.ico(0.21 * h, M @ T(math.cos(a) * 0.26 * h, math.sin(a) * 0.26 * h, h * rng.uniform(0.55, 0.92)),
+        B.ico(0.23 * h, M @ T(math.cos(a) * 0.26 * h, math.sin(a) * 0.26 * h, h * rng.uniform(0.55, 0.92)),
               mix(color, tag(WHITE, "foliage"), rng.uniform(0.0, 0.16)), sub=2, noise_amt=0.16, detail=0.05, jitter=0.0)
 
 

@@ -79,7 +79,7 @@ const lightmapNames = [
   ...Array.from({ length: 8 }, (_, i) => `Float_${i}`),
 ];
 for (const name of lightmapNames) {
-  if (!existsSync(`assets/world/lm/${name}.jpg`)) throw new Error(`missing lightmap assets/world/lm/${name}.jpg`);
+  if (!existsSync(`assets/world/lm/${name}.webp`)) throw new Error(`missing lightmap assets/world/lm/${name}.webp`);
 }
 const css = readFileSync("world/world.css", "utf8");
 for (const match of css.matchAll(/url\("([^"]+)"\)/g)) {

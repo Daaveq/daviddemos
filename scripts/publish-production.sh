@@ -16,11 +16,11 @@ install -m 0644 "$repo_root/demos.html" "$deploy_root/demos.html"
 install -m 0644 "$repo_root/assets/david-pixel-friendly.png" "$deploy_root/assets/david-pixel-friendly.png"
 
 # the 3D world: page modules, Blender-built assets, vendored three.js
-install -m 0644 -t "$deploy_root/world" "$repo_root"/world/*.js "$repo_root"/world/*.css
+install -m 0644 -t "$deploy_root/world" "$repo_root"/world/*.js "$repo_root"/world/*.css "$repo_root"/world/*.svg
 install -m 0644 -t "$deploy_root/assets/world" \
-  "$repo_root/assets/world/world.glb" "$repo_root/assets/world/sky.jpg" \
+  "$repo_root/assets/world/world.glb" "$repo_root/assets/world/sky.webp" \
   "$repo_root/assets/world/env.hdr" "$repo_root/assets/world/poster.jpg"
-install -m 0644 -t "$deploy_root/assets/world/lm" "$repo_root"/assets/world/lm/*.jpg
+install -m 0644 -t "$deploy_root/assets/world/lm" "$repo_root"/assets/world/lm/*.webp
 (cd "$repo_root" && find vendor/three -type f -print0) | while IFS= read -r -d '' file; do
   install -D -m 0644 "$repo_root/$file" "$deploy_root/$file"
 done
@@ -33,9 +33,9 @@ sed -i -E \
   "$deploy_root/index.html"
 sed -i -E "s#from \"\./scene\.js\"#from \"./scene.js?v=$stamp\"#" "$deploy_root/world/main.js"
 sed -i -E \
-  -e "s#(world\.glb|sky\.jpg|env\.hdr)\"#\\1?v=$stamp\"#g" \
+  -e "s#(world\.glb|sky\.webp|env\.hdr)\"#\\1?v=$stamp\"#g" \
   -e "s#(assets/world/\\$\{name\})\`#\\1?v=$stamp\`#" \
   "$deploy_root/world/scene.js"
-sed -i -E "s#(poster\.jpg)\"#\\1?v=$stamp\"#g" "$deploy_root/world/world.css"
+sed -i -E "s#(poster\.jpg|scratches\.svg|wear\.svg)\"#\\1?v=$stamp\"#g" "$deploy_root/world/world.css"
 
 printf 'Published to %s\n' "$deploy_root"
