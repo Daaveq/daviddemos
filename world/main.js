@@ -85,11 +85,16 @@ async function boot() {
     return value;
   }
   world.setLayout(layoutFor);
-  const setIntroShift = () => {
-    const wide = window.innerWidth >= 900;
-    world.setIntroShift(0, wide ? 0.085 : 0.09); // the island sits in the middle; the text fits around it
+  // The island is framed between the title block and the village buttons, with room
+  // for the signs that float above the villages, whatever the window size.
+  const SIGN_ROOM = 66;   // a sign's height plus its gap above the marker
+  const frameIsland = () => {
+    const intro = $(".intro");
+    const dock = $(".dock");
+    world.fitIsland(intro.offsetTop + intro.offsetHeight + 14 + SIGN_ROOM, dock.offsetTop - 12, window.innerHeight - 6);
   };
-  setIntroShift();
+  frameIsland();
+  document.fonts?.ready.then(frameIsland);
 
   // ---- floating labels over the villages ----
   const labels = {};
@@ -239,7 +244,7 @@ async function boot() {
     go(VILLAGE_IDS.includes(id) ? id : null, { push: false });
   });
   window.addEventListener("resize", () => {
-    setIntroShift();
+    frameIsland();
     if (shown) sizeScreen(shown);
   });
 

@@ -21,6 +21,7 @@ export const VILLAGE_COLORS = {
 };
 
 const FOV = 38;
+const DEFAULT_PHI = 1.1; // camera angle from straight up, in the island view
 const EXPOSURE = 1.1;
 // Lighting is baked in Blender (Cycles) into one lightmap per object; see blender/lib.py.
 const LIGHT_RANGE = 4.0;
@@ -526,15 +527,16 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
   applyTier();
 
   // ---- camera rig ----
-  const orbit = { theta: -0.62, phi: 1.1, zoom: 1, vTheta: 0, radius: 60, auto: !reducedMotion };
+  const orbit = { theta: -0.62, phi: DEFAULT_PHI, zoom: 1, vTheta: 0, radius: 60, auto: !reducedMotion };
   const view = { shift: 0, shiftTarget: 0, y: 0, yTarget: 0 };
   const pose = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
   const pointer = { x: 0, y: 0 };
   const parallax = { x: 0, y: 0 };
   const state = { mode: "world", target: null, progress: 1, flight: null };
   let layoutFor = () => ({ cx: size.x / 2, cy: size.y / 2, w: 100, h: 75, immersive: false });
-  let introShift = 0.16;
+  let introShift = 0;
   let introShiftY = 0;
+  let fitScale = 1;
 
   const tmpM = new THREE.Matrix4();
   const tmpV = new THREE.Vector3();
@@ -544,7 +546,54 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
     const half = THREE.MathUtils.degToRad(FOV / 2);
     const hHalf = Math.atan(Math.tan(half) * aspect);
     const fitW = (aspect < 1 ? 23.5 : 36) / Math.tan(hHalf);
-    return Math.max(74, fitW) * orbit.zoom;
+    return Math.max(74, fitW) * fitScale * orbit.zoom;
+  }
+
+  // Frame the island inside a band of the window: its signs stay below topPx (the title
+  // block), its grassy edge above rimPx (the village buttons) and the rock tip above tipPx.
+  // Works for every rotation, because the signs are tested all the way round.
+  const fitCam = new THREE.PerspectiveCamera(FOV, 1, 0.3, 2500);
+  const fitPoint = new THREE.Vector3();
+  function fitIsland(topPx, rimPx, tipPx) {
+    let signR = 0;
+    let signY = 0;
+    for (const id of VILLAGE_IDS) {
+      const a = villages[id].anchor;
+      signR = Math.max(signR, Math.hypot(a.x, a.z));
+      signY = Math.max(signY, a.y + 0.35);
+    }
+    const py = (x, y, z) => (-fitPoint.set(x, y, z).project(fitCam).y * 0.5 + 0.5) * size.y;
+    const zoom = orbit.zoom;
+    orbit.zoom = 1;
+    fitScale = 1;
+    let shift = 0;
+    for (let pass = 0; pass < 5; pass++) {
+      const r = orbitRadius();
+      fitCam.aspect = size.x / size.y;
+      fitCam.updateProjectionMatrix();
+      fitCam.position.set(0, Math.cos(DEFAULT_PHI) * r, Math.sin(DEFAULT_PHI) * r).add(ORBIT_TARGET);
+      fitCam.lookAt(ORBIT_TARGET);
+      fitCam.updateMatrixWorld();
+      let top = Infinity;
+      let rim = -Infinity;
+      for (let i = 0; i < 32; i++) {
+        const a = (i / 32) * Math.PI * 2;
+        top = Math.min(top, py(Math.cos(a) * signR, signY, Math.sin(a) * signR));
+        rim = Math.max(rim, py(Math.cos(a) * 21.5, 0, Math.sin(a) * 21.5));
+      }
+      const tip = py(1.4, -25, 0.8);
+      const over = Math.max((rim - top) / Math.max(60, rimPx - topPx), (tip - top) / Math.max(60, tipPx - topPx));
+      if (over > 1.001 && pass < 4) {
+        fitScale *= over * 1.01;   // too tall for the band: step the camera back
+        continue;
+      }
+      const slack = Math.max(0, Math.min(rimPx - topPx - (rim - top), tipPx - topPx - (tip - top)));
+      shift = topPx - top + slack * 0.5;
+      break;
+    }
+    orbit.zoom = zoom;
+    introShift = 0;
+    introShiftY = shift / size.y;
   }
 
   function orbitPose(out) {
@@ -900,7 +949,7 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
     setHover,
     setDimmed(id) { dimmed = id; },
     setLayout(fn) { layoutFor = fn; },
-    setIntroShift(x, y = 0) { introShift = x; introShiftY = y; },
+    fitIsland,
     labelPoint(id, out) { return toScreen(villages[id].marker.position, out); },
     screenCorners(id) { return villages[id].screen.corners.map((c) => toScreen(c)); },
     /** Fly in from far away when the page first opens. */
