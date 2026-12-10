@@ -72,6 +72,15 @@ for (const file of worldModules) {
     }
   }
 }
+const lightmapped = /const LIGHTMAPPED = \[([\s\S]*?)\];/.exec(readFileSync("world/scene.js", "utf8"))[1];
+const lightmapNames = [
+  ...[...lightmapped.matchAll(/"([A-Za-z_]+)"/g)].map((m) => m[1]).filter((n) => !["about", "demos", "articles", "tools"].includes(n)),
+  ...["about", "demos", "articles", "tools"].flatMap((v) => [`Village_${v}`, `Device_${v}`]),
+  ...Array.from({ length: 8 }, (_, i) => `Float_${i}`),
+];
+for (const name of lightmapNames) {
+  if (!existsSync(`assets/world/lm/${name}.jpg`)) throw new Error(`missing lightmap assets/world/lm/${name}.jpg`);
+}
 const css = readFileSync("world/world.css", "utf8");
 for (const match of css.matchAll(/url\("([^"]+)"\)/g)) {
   if (!existsSync(resolve("world", match[1]))) throw new Error(`world/world.css: missing ${match[1]}`);

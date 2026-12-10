@@ -8,6 +8,8 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { BokehPass } from "three/addons/postprocessing/BokehPass.js";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 
 export const VILLAGE_IDS = ["about", "demos", "articles", "tools"];
 
@@ -19,7 +21,14 @@ export const VILLAGE_COLORS = {
 };
 
 const FOV = 38;
-const SUN = new THREE.Vector3(-0.55, 0.56, 0.62).normalize(); // matches blender/build_world.py
+const EXPOSURE = 1.1;
+// Lighting is baked in Blender (Cycles) into one lightmap per object; see blender/lib.py.
+const LIGHT_RANGE = 4.0;
+const LIGHTMAPPED = [
+  "Island_Top", "Island_Rock", "Nature", "Tufts", "Spin_Windmill",
+  ...["about", "demos", "articles", "tools"].flatMap((v) => [`Village_${v}`, `Device_${v}`]),
+  ...Array.from({ length: 8 }, (_, i) => `Float_${i}`),
+];
 const ORBIT_TARGET = new THREE.Vector3(0, -4.5, 0);
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -112,11 +121,8 @@ function drawScreen(id, ctx, w, h, t) {
 // ---------------------------------------------------------------------------
 export async function createWorld({ canvas, onProgress = () => {}, reducedMotion = false, quality = "auto" }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false;
+  renderer.toneMapping = THREE.AgXToneMapping; // same film response as the Blender renders
+  renderer.toneMappingExposure = EXPOSURE;
 
   const coarse = matchMedia("(pointer: coarse)").matches;
   let pixelRatio = quality === "low" ? 1 : Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2);
@@ -126,45 +132,32 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
   scene.background = new THREE.Color("#06041a");
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.3, 2500);
 
-  // ---- lights ----
-  const sun = new THREE.DirectionalLight("#ffe2c4", 2.5);
-  sun.position.copy(SUN).multiplyScalar(70);
-  sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(coarse ? 1024 : 2048);
-  Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 5, far: 150 });
-  sun.shadow.bias = -0.0006;
-  sun.shadow.normalBias = 0.05;
-  scene.add(sun, sun.target);
-  scene.add(new THREE.HemisphereLight("#9aa8ff", "#6a3fa8", 1.25));
-  const rim = new THREE.DirectionalLight("#7f8cff", 0.9);
-  rim.position.set(30, 18, -40);
-  scene.add(rim);
-  // soft key light that follows the camera, so a device facing away from the sun still reads true
-  const face = new THREE.DirectionalLight("#fff1dc", 0);
-  scene.add(face, face.target);
-  const under = new THREE.PointLight("#b06cff", 260, 60, 1.6);
-  under.position.set(2, -17, 0);
-  scene.add(under);
-  const under2 = new THREE.PointLight("#4fe0ff", 160, 50, 1.6);
-  under2.position.set(-9, -9, 8);
-  scene.add(under2);
-
-  // ---- load model + sky together ----
+  // ---- load model, sky, reflection environment and lightmaps together ----
   const manager = new THREE.LoadingManager();
-  const progress = { glb: 0, sky: 0 };
-  const report = () => onProgress(progress.glb * 0.85 + progress.sky * 0.15);
+  const assetUrl = (name) => new URL(`../assets/world/${name}`, import.meta.url).href;
+  let glbPart = 0;
+  let others = 0;
+  const otherCount = 2 + LIGHTMAPPED.length;
+  const report = () => onProgress(glbPart * 0.6 + (others / otherCount) * 0.4);
   const draco = new DRACOLoader(manager).setDecoderPath(new URL("../vendor/three/draco/", import.meta.url).href);
   const gltfLoader = new GLTFLoader(manager).setDRACOLoader(draco);
-  const glbUrl = new URL("../assets/world/world.glb", import.meta.url).href;
-  const skyUrl = new URL("../assets/world/sky.jpg", import.meta.url).href;
+  const texLoader = new THREE.TextureLoader(manager);
+  const loadTex = (name) => new Promise((res) =>
+    texLoader.load(assetUrl(name), (t) => { others++; report(); res(t); }, undefined, () => { others++; report(); res(null); }));
 
-  const [gltf, sky] = await Promise.all([
+  const [gltf, sky, env, ...lmList] = await Promise.all([
     new Promise((res, rej) =>
-      gltfLoader.load(glbUrl, res, (e) => { if (e.total) { progress.glb = e.loaded / e.total; report(); } }, rej)),
+      gltfLoader.load(new URL("../assets/world/world.glb", import.meta.url).href, res,
+        (e) => { if (e.total) { glbPart = e.loaded / e.total; report(); } }, rej)),
     new Promise((res) =>
-      new THREE.TextureLoader(manager).load(skyUrl, (t) => { progress.sky = 1; report(); res(t); }, undefined, () => res(null))),
+      texLoader.load(new URL("../assets/world/sky.jpg", import.meta.url).href,
+        (t) => { others++; report(); res(t); }, undefined, () => { others++; report(); res(null); })),
+    new Promise((res) =>
+      new HDRLoader(manager).load(new URL("../assets/world/env.hdr", import.meta.url).href,
+        (t) => { others++; report(); res(t); }, undefined, () => { others++; report(); res(null); })),
+    ...LIGHTMAPPED.map((name) => loadTex(`lm/${name}.jpg`)),
   ]);
-  progress.glb = 1;
+  glbPart = 1;
   report();
   draco.dispose();
 
@@ -172,8 +165,26 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
     sky.mapping = THREE.EquirectangularReflectionMapping;
     sky.colorSpace = THREE.SRGBColorSpace;
     scene.background = sky;
-    scene.backgroundIntensity = 1.0;
+    scene.backgroundIntensity = 0.9;
   }
+  if (env) {
+    env.mapping = THREE.EquirectangularReflectionMapping;
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromEquirectangular(env).texture;
+    scene.environmentIntensity = 1.0;
+    env.dispose();
+    pmrem.dispose();
+  }
+  const lightmaps = {};
+  LIGHTMAPPED.forEach((name, i) => {
+    const t = lmList[i];
+    if (!t) return;
+    t.flipY = false;
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.channel = 1;
+    t.anisotropy = 4;
+    lightmaps[name] = t;
+  });
 
   const root = gltf.scene;
   scene.add(root);
@@ -181,7 +192,7 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
 
   // ---- materials ----
   const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-  glowMat.color.setScalar(1.75);
+  glowMat.color.setScalar(2.4);
   const waterMat = new THREE.ShaderMaterial({
     transparent: true,
     side: THREE.DoubleSide,
@@ -221,27 +232,50 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
   let dimmed = null; // village whose 3D glass is covered by its HTML screen
   let islandTop = null;
 
+  // the object directly under the model root that a mesh belongs to
+  const topName = (o) => {
+    while (o.parent && o.parent !== root) o = o.parent;
+    return o.name;
+  };
+  // baked materials: lightmap supplies all diffuse light, the environment only adds reflections
+  const bakedChunk = THREE.ShaderChunk.lights_fragment_maps.replace("iblIrradiance += getIBLIrradiance( geometryNormal );", "");
+  const bakedMats = new Map();
+  const ENV_BY_CLASS = { M_plastic: 1.0, M_metal: 1.2, M_veneer: 0.9, M_paint: 0.5 };
+  const bakedMaterial = (src, top) => {
+    const key = `${src.uuid}:${top}`;
+    if (!bakedMats.has(key)) {
+      const m = src.clone();
+      m.lightMap = lightmaps[top];
+      m.lightMapIntensity = LIGHT_RANGE * Math.PI;
+      m.envMapIntensity = ENV_BY_CLASS[src.name] ?? 0.35;
+      if (m.normalScale && src.name === "M_grass") m.normalScale.setScalar(1.3);
+      m.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace("#include <lights_fragment_maps>", bakedChunk);
+      };
+      m.customProgramCacheKey = () => "baked";
+      bakedMats.set(key, m);
+    }
+    return bakedMats.get(key);
+  };
+
   root.traverse((o) => {
     if (!o.isMesh) return;
     const mat = o.material?.name || "";
-    if (mat === "M_Glow") {
+    const top = topName(o);
+    if (mat === "M_glow") {
       o.material = glowMat;
-    } else if (mat === "M_Water") {
+    } else if (mat === "M_water") {
       o.material = waterMat;
-    } else if (mat === "M_Land" || mat === "M_Device") {
-      o.material.roughness = mat === "M_Device" ? 0.5 : 0.92;
-      o.material.metalness = 0;
-      if (!o.name.startsWith("Sky_") && !o.name.startsWith("Orbit_")) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      }
-    } else if (mat === "M_Cloud") {
-      o.material.emissiveIntensity = 0.55;
+    } else if (mat === "M_cloud") {
+      o.material.roughness = 1;
+      o.material.emissive = new THREE.Color("#8d84c8");
+      o.material.emissiveIntensity = 0.5;
+    } else if (!mat.startsWith("M_screen_") && lightmaps[top]) {
+      o.material = bakedMaterial(o.material, top);
     }
-    if (o.name === "Island_Top") islandTop = o;
-    if (/^(Device|Village|Screen)_/.test(o.name)) pickables.push(o);
+    if (top === "Island_Top") islandTop = o;
+    if (/^(Device|Village|Screen|Island_Top)/.test(top)) pickables.push(o);
   });
-  if (islandTop) pickables.push(islandTop);
 
   for (const o of root.children.slice()) {
     if (o.name.startsWith("Spin_")) spinners.push(o);
@@ -388,7 +422,15 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.48, 0.7, 1.0);
+  // depth of field: the island reads as a photographed miniature
+  const bokeh = new BokehPass(scene, camera, { focus: 70, aperture: 0.00006, maxblur: 0.006 });
+  bokeh.materialBokeh.fragmentShader = bokeh.materialBokeh.fragmentShader.replace(
+    "float factor = ( focus + viewZ );",
+    "float factor = ( - viewZ > 240.0 ) ? 0.0 : ( focus + viewZ );", // keep the far sky crisp
+  );
+  bokeh.enabled = quality !== "low";
+  composer.addPass(bokeh);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.34, 0.7, 1.15);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -504,13 +546,12 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
       camera.quaternion.premultiply(q);
     }
 
-    const near = state.target ? (state.mode === "screen" ? 1 : ease(state.progress)) : (state.mode === "flying" ? 1 - ease(state.progress) : 0);
-    face.intensity = 1.7 * near;
-    if (state.target) {
-      const s = villages[state.target].screen;
-      face.target.position.copy(s.center);
-      face.position.copy(s.center).addScaledVector(s.normal, 20).addScaledVector(s.up, 9).addScaledVector(s.right, -7);
-    }
+    // focus: on the island centre from afar, on the glass when visiting a device
+    const focusPoint = state.target ? villages[state.target].screen.center : ORBIT_TARGET;
+    const wantFocus = camera.position.distanceTo(focusPoint) * (state.target ? 1 : 0.94);
+    const wantAperture = THREE.MathUtils.clamp(0.0045 / Math.max(wantFocus, 1), 0.00006, 0.0008);
+    bokeh.uniforms.focus.value += (wantFocus - bokeh.uniforms.focus.value) * Math.min(1, dt * 6);
+    bokeh.uniforms.aperture.value += (wantAperture - bokeh.uniforms.aperture.value) * Math.min(1, dt * 4);
 
     view.shift += (view.shiftTarget - view.shift) * Math.min(1, dt * 2.6);
     view.y += (view.yTarget - view.y) * Math.min(1, dt * 2.6);
@@ -539,7 +580,7 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
     raycaster.setFromCamera(ndc, camera);
     const hit = raycaster.intersectObjects(pickables, false)[0];
     if (!hit) return null;
-    const m = /^(?:Device|Village|Screen)_(\w+)$/.exec(hit.object.name);
+    const m = /^(?:Device|Village|Screen)_([a-z]+)/.exec(topName(hit.object));
     if (m) return m[1];
     let best = null;
     let bestD = 7.2;
@@ -646,7 +687,6 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
   let lastScreenDraw = 0;
   let slow = 0;
   let frames = 0;
-  let shadowsDirty = 3;
   let running = true;
   let tick = 0;
 
@@ -711,11 +751,7 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
     animate(reducedMotion ? dt * 0.35 : dt);
     updateCamera(dt);
     for (const cb of frameCbs) cb(dt, elapsed);
-    if (shadowsDirty > 0) {
-      renderer.shadowMap.needsUpdate = true;
-      shadowsDirty--;
-    }
-    bloom.strength += ((state.target ? 0.3 : 0.48) - bloom.strength) * Math.min(1, dt * 3);
+    bloom.strength += ((state.target ? 0.2 : 0.34) - bloom.strength) * Math.min(1, dt * 3);
     // behind an open screen the scene is mostly hidden: draw it at half rate
     tick++;
     if (state.mode === "screen" && tick % 2 && Math.abs(parallax.x - pointer.x) < 0.02) return;
@@ -729,7 +765,8 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
       if (frames === 150) {
         if (slow > 70) {
           if (pixelRatio > 1) { pixelRatio = 1; resize(); }
-          else if (bloomOn) { bloomOn = false; renderer.toneMappingExposure = 1.2; }
+          else if (bokeh.enabled) { bokeh.enabled = false; }
+          else if (bloomOn) { bloomOn = false; }
         }
         frames = 0;
         slow = 0;

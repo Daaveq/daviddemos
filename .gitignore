@@ -1,5 +1,6 @@
 .production/
 .env
 blender/preview/
+blender/textures/
 __pycache__/
 *.blend1

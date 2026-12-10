@@ -10,7 +10,6 @@ const params = new URLSearchParams(location.search);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const TITLES = { about: "About", demos: "Demos", articles: "Articles", tools: "Tools" };
-const HINTS = { about: "Old television", demos: "Arcade cabinet", articles: "Beige computer", tools: "Pocket calculator" };
 const DEVICE = { about: "tv", demos: "arcade", articles: "computer", tools: "calculator" };
 
 const loader = $(".loader");
@@ -100,7 +99,7 @@ async function boot() {
     b.tabIndex = -1;
     b.dataset.go = id;
     b.style.setProperty("--c", VILLAGE_COLORS[id]);
-    b.innerHTML = `<b>${TITLES[id]}</b><i>${HINTS[id]}</i>`;
+    b.innerHTML = `<b>${TITLES[id]}</b>`;
     b.addEventListener("pointerenter", () => world.setHover(id));
     b.addEventListener("pointerleave", () => world.setHover(null));
     labelsEl.append(b);
@@ -156,7 +155,7 @@ async function boot() {
       if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
     }
     for (const b of $$(".dock [data-go]")) b.tabIndex = id ? -1 : 0;
-    document.title = id ? `${TITLES[id]} — David Demos` : "David — Making AI less overwhelming";
+    document.title = id ? `${TITLES[id]} — David Demos` : "David Demos — AI doesn’t have to be so scary";
   }
 
   async function go(id, { push = true, instant = false, focus = true } = {}) {

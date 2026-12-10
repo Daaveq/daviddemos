@@ -32,11 +32,11 @@ PLATEAUS = [  # extra flattened spots: (x, y, radius, height)
     (-14.2, -0.4, 3.2, 0.5),   # windmill
 ]
 
-GRASS = [srgb("#6fbf5a"), srgb("#58a94e"), srgb("#8fd06a"), srgb("#4b9a56")]
-PATH = srgb("#e8cf9a")
-SAND = srgb("#f0dfae")
-SOIL = srgb("#7a4f3a")
-ROCK = [srgb("#8d7a96"), srgb("#75638a"), srgb("#5c4d78"), srgb("#463a66"), srgb("#2f2850")]
+GRASS = [srgb("#6fbf5a", "grass"), srgb("#58a94e", "grass"), srgb("#8fd06a", "grass"), srgb("#4b9a56", "grass")]
+PATH = srgb("#e8cf9a", "path")
+SAND = srgb("#f0dfae", "path")
+SOIL = srgb("#7a4f3a", "rock")
+ROCK = [srgb(c, "rock") for c in ("#a08fa6", "#84729a", "#685888", "#4f4274", "#372f5c")]
 
 
 def outline(theta):
@@ -90,76 +90,103 @@ def height(x, y):
     return h
 
 
-def build_island(mat, seed=3):
-    """Returns (top_object, rock_object)."""
-    B = Builder(seed)
+def zone(p):
+    """Which ground material a point on the island top belongs to."""
+    for v in VILLAGES.values():
+        d = (p - v["pos"]).length + 0.5 * noise.noise(Vector((p.x * 0.6, p.y * 0.6, 2.0)))
+        if d < 4.75:
+            return "paving"
+    for px, py, pr, _ph in PLATEAUS:
+        if (p - Vector((px, py))).length < pr - 0.15:
+            return "paving"
+    if path_dist(p) + 0.22 * noise.noise(Vector((p.x * 0.8, p.y * 0.8, 6.0))) < 0.78:
+        return "path"
+    if (p - POND).length < 2.7:
+        return "path"
+    if stream_dist(p) < 0.95 and (p - POND).length > 1.8:
+        return "path"
+    return "grass"
+
+
+def top_color(c, n):
+    """Tint of the island top at a point (c) with surface normal n."""
+    p = Vector((c.x, c.y))
+    g = noise.noise(Vector((c.x * 0.16, c.y * 0.16, 1.3)))
+    col = mix(GRASS[0], GRASS[1], smoothstep(-0.4, 0.4, g))
+    g2 = noise.noise(Vector((c.x * 0.4, c.y * 0.4, 5.0)))
+    col = mix(col, GRASS[2], smoothstep(0.25, 0.6, g2) * 0.8)
+    col = mix(col, GRASS[3], smoothstep(0.75, 1.0, c.length / outline(math.atan2(c.y, c.x))) * 0.6)
+    g3 = noise.noise(Vector((c.x * 0.09 + 20, c.y * 0.09, 8.0)))
+    col = mix(col, srgb("#a9c45a", "grass"), smoothstep(0.1, 0.6, g3) * 0.55)       # sun-dried patches
+    col = mix(col, srgb("#2f7a45", "grass"), smoothstep(0.15, 0.6, -g3) * 0.5)      # lush, darker patches
+    g4 = noise.noise(Vector((c.x * 1.7, c.y * 1.7, 3.0)))
+    col = mix(col, srgb("#3d8a40", "grass"), max(0.0, g4) * 0.35)
+    for v in VILLAGES.values():
+        d = (p - v["pos"]).length
+        w = smoothstep(5.2, 4.3, d + 0.5 * noise.noise(Vector((c.x * 0.6, c.y * 0.6, 2.0))))
+        col = mix(col, mix(SAND, v["tint"], 0.5), w)
+    for px, py, pr, _ph in PLATEAUS:
+        d = (p - Vector((px, py))).length
+        col = mix(col, SAND, smoothstep(pr + 0.2, pr - 0.5, d) * 0.9)
+    pdist = path_dist(p) + 0.22 * noise.noise(Vector((c.x * 0.8, c.y * 0.8, 6.0)))
+    col = mix(col, PATH, smoothstep(0.95, 0.6, pdist))
+    pd = (p - POND).length
+    col = mix(col, SAND, smoothstep(3.1, 2.3, pd))
+    col = mix(col, srgb("#4a7f8a"), smoothstep(2.2, 1.2, pd))
+    sd = stream_dist(p)
+    col = mix(col, SAND, smoothstep(1.2, 0.7, sd) * smoothstep(1.0, 2.6, pd))
+    col = mix(col, SOIL, smoothstep(0.80, 0.62, n.z) * 0.7)
+    return col
+
+
+def build_island(mats, seed=3):
+    """Returns (top_object, rock_object, bvh of the rock)."""
+    B = Builder(seed, mat="grass")
     rng = B.rng
 
     # --- top surface: jittered hex grid, Delaunay triangulated -------------
-    N = 112
+    N = 176
     rim = []
     for i in range(N):
         th = TAU * i / N
         r = outline(th)
         rim.append(Vector((math.cos(th) * r, math.sin(th) * r)))
     pts = list(rim)
-    step = 0.95
+    step = 0.56
     rows = int(46 / (step * 0.866))
     for j in range(rows):
         y = -23 + j * step * 0.866
         for i in range(int(46 / step)):
             x = -23 + i * step + (step / 2 if j % 2 else 0)
-            x += rng.uniform(-0.26, 0.26)
-            yy = y + rng.uniform(-0.26, 0.26)
+            x += rng.uniform(-0.14, 0.14)
+            yy = y + rng.uniform(-0.14, 0.14)
             r = math.hypot(x, yy)
-            if r < outline(math.atan2(yy, x)) - 0.55:
+            if r < outline(math.atan2(yy, x)) - 0.4:
                 pts.append(Vector((x, yy)))
-    res = geometry.delaunay_2d_cdt(pts, [], [], 0, 1e-5)
+    rim_edges = [(i, (i + 1) % N) for i in range(N)]
+    res = geometry.delaunay_2d_cdt(pts, rim_edges, [], 1, 1e-5)
     v2, tris = res[0], res[2]
 
-    def inside(c):
-        return c.length < outline(math.atan2(c.y, c.x)) + 0.05
+    def micro(x, y):
+        return 0.05 * noise.noise(Vector((x * 1.9, y * 1.9, 11.0)))
 
-    verts = [(p.x, p.y, height(p.x, p.y)) for p in v2]
+    verts = [(p.x, p.y, height(p.x, p.y) + (micro(p.x, p.y) if zone(p) == "grass" else 0.0)) for p in v2]
     faces = []
     for t in tris:
         c = (v2[t[0]] + v2[t[1]] + v2[t[2]]) / 3
-        if inside(c):
+        if c.length < outline(math.atan2(c.y, c.x)) + 0.05:
             faces.append(tuple(t))
 
-    def top_color(c, n):
-        p = Vector((c.x, c.y))
-        g = noise.noise(Vector((c.x * 0.16, c.y * 0.16, 1.3)))
-        col = mix(GRASS[0], GRASS[1], smoothstep(-0.4, 0.4, g))
-        g2 = noise.noise(Vector((c.x * 0.4, c.y * 0.4, 5.0)))
-        col = mix(col, GRASS[2], smoothstep(0.25, 0.6, g2) * 0.8)
-        col = mix(col, GRASS[3], smoothstep(0.75, 1.0, c.length / outline(math.atan2(c.y, c.x))) * 0.6)
-        # village paving
-        for v in VILLAGES.values():
-            d = (p - v["pos"]).length
-            w = smoothstep(5.2, 4.3, d + 0.5 * noise.noise(Vector((c.x * 0.6, c.y * 0.6, 2.0))))
-            col = mix(col, mix(SAND, v["tint"], 0.55), w)
-        for px, py, pr, _ph in PLATEAUS:
-            d = (p - Vector((px, py))).length
-            col = mix(col, SAND, smoothstep(pr + 0.2, pr - 0.5, d) * 0.9)
-        # paths
-        pdist = path_dist(p) + 0.22 * noise.noise(Vector((c.x * 0.8, c.y * 0.8, 6.0)))
-        col = mix(col, PATH, smoothstep(0.95, 0.6, pdist))
-        # central plaza
-        col = mix(col, PATH, smoothstep(2.6, 2.0, p.length) * 0.0)
-        # pond bed and stream banks
-        pd = (p - POND).length
-        col = mix(col, SAND, smoothstep(3.1, 2.3, pd))
-        col = mix(col, srgb("#3d86a8"), smoothstep(2.2, 1.2, pd))
-        sd = stream_dist(p)
-        col = mix(col, SAND, smoothstep(1.2, 0.7, sd) * smoothstep(1.0, 2.6, pd))
-        # steep faces show soil
-        col = mix(col, SOIL, smoothstep(0.80, 0.62, n.z) * 0.7)
-        return col
+    def vnormal(p):
+        e = 0.3
+        dx = height(p.x + e, p.y) - height(p.x - e, p.y)
+        dy = height(p.x, p.y + e) - height(p.x, p.y - e)
+        return Vector((-dx, -dy, 2 * e)).normalized()
 
-    B.raw(verts, faces, None, color_fn=top_color, jitter=0.07, recalc=True)
-    # make sure the top faces point up
-    top = B.to_object("Island_Top", mat)
+    B.raw(verts, faces, None, recalc=True,
+          vcolor_fn=lambda p, n: top_color(p, vnormal(p)),
+          mat_fn=lambda c, n: zone(Vector((c.x, c.y))))
+    top = B.to_object("Island_Top", mats, sharp_angle=75)
     bm = bmesh.new()
     bm.from_mesh(top.data)
     for f in bm.faces:
@@ -169,12 +196,14 @@ def build_island(mat, seed=3):
     bm.free()
 
     # --- rock underside ----------------------------------------------------
-    R = Builder(seed + 1)
-    depth_levels = [0.0, 0.55, 1.5, 3.2, 5.4, 8.0, 11.0, 14.5, 18.0, 21.5, 24.5]
-    scales =       [1.0, 1.035, 0.99, 0.93, 0.83, 0.70, 0.55, 0.40, 0.26, 0.13, 0.0]
+    R = Builder(seed + 1, mat="rock")
+    K = 26
+    depth_levels = [24.5 * (k / K) ** 1.55 for k in range(K + 1)]
     rings = []
     apex = Vector((1.4, -0.8))
-    for k, (dz, sc) in enumerate(zip(depth_levels, scales)):
+    for k, dz in enumerate(depth_levels):
+        t = k / K
+        sc = (1.0 - t ** 1.35) * (1.0 + 0.05 * math.sin(min(1.0, t * 9.0) * math.pi))
         ring = []
         for i in range(N):
             th = TAU * i / N
@@ -183,23 +212,24 @@ def build_island(mat, seed=3):
             if k == 0:
                 ring.append((base.x, base.y, z0))
                 continue
-            wob = 1.0 + 0.16 * noise.noise(Vector((math.cos(th) * 2.4, math.sin(th) * 2.4, k * 0.9)))
-            wob += 0.07 * noise.noise(Vector((math.cos(th) * 7.0, math.sin(th) * 7.0, k * 1.7)))
-            t = k / (len(scales) - 1)
-            p = base * sc * wob + apex * t
-            z = z0 - dz * (1.0 + 0.12 * noise.noise(Vector((th * 3.0, k * 0.5, 1.0))))
+            d = Vector((math.cos(th), math.sin(th), 0.0))
+            q = Vector((d.x * 2.2, d.y * 2.2, dz * 0.16))
+            wob = 0.17 * noise.noise(q) + 0.09 * noise.noise(q * 2.7) + 0.05 * abs(noise.noise(q * 6.1))
+            # ledges: the rock steps in and out with depth
+            wob += 0.05 * math.sin(dz * 1.9 + 3.0 * noise.noise(Vector((d.x, d.y, 3.3))))
+            fade = min(1.0, k / 2.0)
+            p = base * (sc * (1.0 + wob * fade)) + apex * t
+            z = z0 - dz * (1.0 + 0.1 * noise.noise(Vector((th * 3.0, dz * 0.2, 1.0))))
             ring.append((p.x, p.y, z))
         rings.append(ring)
     verts = [p for ring in rings for p in ring]
     faces = []
-    for k in range(len(rings) - 1):
+    for k in range(K):
         for i in range(N):
             j = (i + 1) % N
             a, b = k * N + i, k * N + j
             c, d = (k + 1) * N + j, (k + 1) * N + i
-            if k == len(rings) - 2:
-                faces.append((a, b, d))
-            elif (i + k) % 2:
+            if k >= 3 and (i + k) % 2:
                 faces.append((a, b, c)); faces.append((a, c, d))
             else:
                 faces.append((a, b, d)); faces.append((b, c, d))
@@ -207,19 +237,19 @@ def build_island(mat, seed=3):
 
     def rock_color(c, n):
         d = top_z - c.z
-        if d < 0.45:
+        if d < 0.3:
             return GRASS[3]
-        if d < 1.3:
-            return mix(SOIL, srgb("#5e3b30"), smoothstep(0.5, 1.3, d))
+        if d < 1.2:
+            return mix(mix(GRASS[3], SOIL, smoothstep(0.3, 0.6, d)), srgb("#5e3b30", "rock"), smoothstep(0.6, 1.2, d))
         t = min(1.0, d / 23.0)
         band = (t * (len(ROCK) - 1)) + 0.5 * noise.noise(Vector((c.x * 0.2, c.y * 0.2, c.z * 0.6)))
         band = max(0.0, min(len(ROCK) - 1.001, band))
         i = int(band)
         return mix(ROCK[i], ROCK[i + 1], smoothstep(0.3, 0.7, band - i))
 
-    R.raw(verts, faces, None, color_fn=rock_color, jitter=0.09, recalc=True)
-
-    rock = R.to_object("Island_Rock", mat)
+    R.raw(verts, faces, None, recalc=True, vcolor_fn=rock_color,
+          mat_fn=lambda c, n: "grass" if top_z - c.z < 0.25 else "rock")
+    rock = R.to_object("Island_Rock", mats, sharp_angle=62)
     bvh = BVHTree.FromPolygons([Vector(v) for v in R.verts], R.faces)
     return top, rock, bvh
 
@@ -307,12 +337,12 @@ def build_water(mat_water):
 def rock_chunk(B, pos, size, grass=True, seed=0):
     """A small floating islet: lumpy rock with a flattened, grassy top."""
     bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
+    bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
     for v in bm.verts:
-        n = noise.noise(Vector((v.co.x * 1.3 + seed, v.co.y * 1.3, v.co.z * 1.3)))
-        v.co *= 1.0 + 0.28 * n
+        q = Vector((v.co.x * 1.3 + seed, v.co.y * 1.3, v.co.z * 1.3))
+        v.co *= 1.0 + 0.26 * noise.noise(q) + 0.1 * noise.noise(q * 2.6)
         if v.co.z > 0:
-            v.co.z *= 0.22
+            v.co.z *= 0.2
         else:
             v.co.z *= 1.5
             k = 1.0 - 0.55 * min(1.0, -v.co.z / 1.5)
@@ -320,9 +350,10 @@ def rock_chunk(B, pos, size, grass=True, seed=0):
             v.co.y *= k
 
     def col(c, n):
-        if grass and n.z > 0.55:
+        if grass and n.z > 0.5:
             return GRASS[B.rng.randrange(3)]
         t = smoothstep(0.2, -1.4, (c.z - pos[2]) / size)
         return mix(ROCK[0], ROCK[3], t)
 
-    B.add_bm(bm, T(*pos) @ Rz(B.rng.uniform(0, 6)) @ S(size, size, size), color_fn=col, jitter=0.1)
+    B.add_bm(bm, T(*pos) @ Rz(B.rng.uniform(0, 6)) @ S(size, size, size), color_fn=col, jitter=0.05,
+             mat_fn=lambda c, n: "grass" if grass and n.z > 0.5 else "rock")
