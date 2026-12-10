@@ -192,7 +192,7 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
 
   // ---- materials ----
   const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-  glowMat.color.setScalar(2.4);
+  glowMat.color.setScalar(1.7); // brighter than this and the film curve bleaches neon to white
   const waterMat = new THREE.ShaderMaterial({
     transparent: true,
     side: THREE.DoubleSide,
@@ -430,7 +430,7 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
   );
   bokeh.enabled = quality !== "low";
   composer.addPass(bokeh);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.34, 0.7, 1.15);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.36, 0.7, 0.98);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 

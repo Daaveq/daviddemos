@@ -373,7 +373,7 @@ html.has-world body::before { display: none; }
   .deck button { min-width: 0; padding: 8px 7px 7px; }
   .deck-label { font-size: 9.5px; }
   .deck-exit .deck-key { display: none; }
-  .deck-exit .deck-label { padding: 7px 0; }
+  .deck-exit .deck-label { padding: 7px 0; font-size: 8.5px; }
   .deck-step { min-width: 38px !important; height: 38px; font-size: 12px; }
   .tv-layout { grid-template-columns: 1fr; gap: 1.1em; }
   .tv-portrait { width: min(46%, 190px); }
@@ -392,6 +392,7 @@ html.has-world body::before { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
+  .has-world .screen { transition: none !important; }
 }
 
 /* static (no WebGL) page uses normal document flow for the cards */

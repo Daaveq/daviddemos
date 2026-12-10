@@ -86,7 +86,7 @@ async function boot() {
   world.setLayout(layoutFor);
   const setIntroShift = () => {
     const wide = window.innerWidth >= 900;
-    world.setIntroShift(wide ? 0.15 : 0, wide ? 0 : 0.07);
+    world.setIntroShift(wide ? 0.15 : 0, wide ? 0 : 0.03);
   };
   setIntroShift();
 
@@ -176,7 +176,12 @@ async function boot() {
     doc.classList.remove("is-flying");
     if (id) {
       switchOn(id);
-      if (focus) sections[id].focus({ preventScroll: true });
+      if (focus) {
+        const el = sections[id];
+        el.focus({ preventScroll: true });
+        // the screen may still be switching on; make sure focus really lands
+        setTimeout(() => { if (mine === token && document.activeElement !== el) el.focus({ preventScroll: true }); }, 80);
+      }
     } else if (focus && document.activeElement && document.activeElement !== document.body) {
       document.activeElement.blur?.();
     }
