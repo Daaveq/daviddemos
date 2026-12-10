@@ -1,0 +1,777 @@
+// The 3D side of the site: loads the Blender-built world, lights it, animates the
+// small moving parts, and flies the camera between the island and each old screen.
+
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+export const VILLAGE_IDS = ["about", "demos", "articles", "tools"];
+
+export const VILLAGE_COLORS = {
+  about: "#ff9a6b",
+  demos: "#d07bff",
+  articles: "#7db4ff",
+  tools: "#6fe0a8",
+};
+
+const FOV = 38;
+const SUN = new THREE.Vector3(-0.55, 0.56, 0.62).normalize(); // matches blender/build_world.py
+const ORBIT_TARGET = new THREE.Vector3(0, -4.5, 0);
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+export function webglAvailable() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(window.WebGL2RenderingContext && c.getContext("webgl2"));
+  } catch {
+    return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Idle pictures shown on the big screens while you are looking at the island.
+// ---------------------------------------------------------------------------
+function drawScreen(id, ctx, w, h, t) {
+  const blink = Math.floor(t * 1.6) % 2 === 0;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  if (id === "about") {
+    const bars = ["#f4f4f0", "#f2e24a", "#4fe3e0", "#55d965", "#e25be0", "#e8524a", "#4a63e8"];
+    bars.forEach((c, i) => {
+      ctx.fillStyle = c;
+      ctx.fillRect((i * w) / 7, 0, w / 7 + 1, h * 0.68);
+    });
+    ctx.fillStyle = "#15131d";
+    ctx.fillRect(0, h * 0.68, w, h * 0.32);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `${h * 0.17}px "Press Start 2P", monospace`;
+    ctx.fillText("ABOUT", w / 2, h * 0.845);
+    ctx.fillStyle = "#63ff7a";
+    ctx.font = `${h * 0.09}px "VT323", monospace`;
+    ctx.textAlign = "right";
+    ctx.fillText("CH 01", w * 0.95, h * 0.09);
+  } else if (id === "demos") {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "#1a0b3d");
+    g.addColorStop(1, "#3d0f5e");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(79,240,255,.55)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i <= 8; i++) {
+      const y = h * 0.62 + Math.pow(i / 8, 2) * h * 0.38;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+    for (let i = -6; i <= 6; i++) {
+      ctx.beginPath(); ctx.moveTo(w / 2 + i * w * 0.05, h * 0.62); ctx.lineTo(w / 2 + i * w * 0.2, h); ctx.stroke();
+    }
+    ctx.fillStyle = "#ffe14f";
+    ctx.font = `${h * 0.2}px "Press Start 2P", monospace`;
+    ctx.fillText("DEMOS", w / 2, h * 0.3);
+    if (blink) {
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `${h * 0.065}px "Press Start 2P", monospace`;
+      ctx.fillText("PRESS START", w / 2, h * 0.5);
+    }
+  } else if (id === "articles") {
+    ctx.fillStyle = "#170c02";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#ffb347";
+    ctx.textAlign = "left";
+    ctx.font = `${h * 0.11}px "VT323", monospace`;
+    ctx.fillText("ISLAND TERMINAL 0.1", w * 0.07, h * 0.16);
+    ctx.fillText("A:\\> cd articles", w * 0.07, h * 0.3);
+    ctx.font = `${h * 0.3}px "VT323", monospace`;
+    ctx.fillText("ARTICLES" + (blink ? "_" : ""), w * 0.07, h * 0.6);
+  } else {
+    ctx.fillStyle = "#a9c79a";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(31,42,28,.16)";
+    for (let x = 0; x < w; x += 6) ctx.fillRect(x, 0, 1, h);
+    for (let y = 0; y < h; y += 6) ctx.fillRect(0, y, w, 1);
+    ctx.fillStyle = "#1f2a1c";
+    ctx.font = `${h * 0.3}px "VT323", monospace`;
+    ctx.fillText("TOOLS", w / 2, h * 0.4);
+    ctx.lineWidth = h * 0.025;
+    ctx.strokeStyle = "#1f2a1c";
+    ctx.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const x = w * 0.1 + (i / 40) * w * 0.8;
+      const y = h * 0.78 - Math.sin(i / 40 * Math.PI * 2 + t * 0.9) * h * 0.09 - (i / 40) * h * 0.06;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+  }
+}
+
+// ---------------------------------------------------------------------------
+export async function createWorld({ canvas, onProgress = () => {}, reducedMotion = false, quality = "auto" }) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+
+  const coarse = matchMedia("(pointer: coarse)").matches;
+  let pixelRatio = quality === "low" ? 1 : Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2);
+  let bloomOn = quality !== "low";
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color("#06041a");
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 0.3, 2500);
+
+  // ---- lights ----
+  const sun = new THREE.DirectionalLight("#ffe2c4", 2.5);
+  sun.position.copy(SUN).multiplyScalar(70);
+  sun.castShadow = true;
+  sun.shadow.mapSize.setScalar(coarse ? 1024 : 2048);
+  Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 5, far: 150 });
+  sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 0.05;
+  scene.add(sun, sun.target);
+  scene.add(new THREE.HemisphereLight("#9aa8ff", "#6a3fa8", 1.25));
+  const rim = new THREE.DirectionalLight("#7f8cff", 0.9);
+  rim.position.set(30, 18, -40);
+  scene.add(rim);
+  // soft key light that follows the camera, so a device facing away from the sun still reads true
+  const face = new THREE.DirectionalLight("#fff1dc", 0);
+  scene.add(face, face.target);
+  const under = new THREE.PointLight("#b06cff", 260, 60, 1.6);
+  under.position.set(2, -17, 0);
+  scene.add(under);
+  const under2 = new THREE.PointLight("#4fe0ff", 160, 50, 1.6);
+  under2.position.set(-9, -9, 8);
+  scene.add(under2);
+
+  // ---- load model + sky together ----
+  const manager = new THREE.LoadingManager();
+  const progress = { glb: 0, sky: 0 };
+  const report = () => onProgress(progress.glb * 0.85 + progress.sky * 0.15);
+  const draco = new DRACOLoader(manager).setDecoderPath(new URL("../vendor/three/draco/", import.meta.url).href);
+  const gltfLoader = new GLTFLoader(manager).setDRACOLoader(draco);
+  const glbUrl = new URL("../assets/world/world.glb", import.meta.url).href;
+  const skyUrl = new URL("../assets/world/sky.jpg", import.meta.url).href;
+
+  const [gltf, sky] = await Promise.all([
+    new Promise((res, rej) =>
+      gltfLoader.load(glbUrl, res, (e) => { if (e.total) { progress.glb = e.loaded / e.total; report(); } }, rej)),
+    new Promise((res) =>
+      new THREE.TextureLoader(manager).load(skyUrl, (t) => { progress.sky = 1; report(); res(t); }, undefined, () => res(null))),
+  ]);
+  progress.glb = 1;
+  report();
+  draco.dispose();
+
+  if (sky) {
+    sky.mapping = THREE.EquirectangularReflectionMapping;
+    sky.colorSpace = THREE.SRGBColorSpace;
+    scene.background = sky;
+    scene.backgroundIntensity = 1.0;
+  }
+
+  const root = gltf.scene;
+  scene.add(root);
+  root.updateMatrixWorld(true);
+
+  // ---- materials ----
+  const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  glowMat.color.setScalar(1.75);
+  const waterMat = new THREE.ShaderMaterial({
+    transparent: true,
+    side: THREE.DoubleSide,
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv; varying vec3 vWorld;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorld = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uTime; varying vec2 vUv; varying vec3 vWorld;
+      void main() {
+        float fall = smoothstep(-1.0, -3.5, vWorld.y);
+        float speed = mix(0.9, 3.2, fall);
+        float flow = vUv.y * mix(26.0, 9.0, fall) - uTime * speed;
+        float streak = sin(vUv.x * 15.0 + sin(flow) * 1.8) * 0.5 + 0.5;
+        float foam = smoothstep(0.72, 1.0, sin(flow * 2.0 + vUv.x * 7.0) * 0.5 + 0.5);
+        vec3 deep = vec3(0.07, 0.36, 0.72);
+        vec3 light = vec3(0.42, 0.86, 1.0);
+        vec3 col = mix(deep, light, streak * 0.45 + foam * 0.7);
+        col += vec3(0.6, 0.9, 1.0) * foam * fall * 0.5;
+        float alpha = mix(0.9, 0.0, smoothstep(-5.0, -17.5, vWorld.y));
+        gl_FragColor = vec4(col * 1.15, alpha);
+      }`,
+  });
+
+  const villages = {};
+  const pickables = [];
+  const spinners = [];
+  const floaters = [];
+  const clouds = [];
+  const screens = {};
+  let satellite = null;
+  let dimmed = null; // village whose 3D glass is covered by its HTML screen
+  let islandTop = null;
+
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const mat = o.material?.name || "";
+    if (mat === "M_Glow") {
+      o.material = glowMat;
+    } else if (mat === "M_Water") {
+      o.material = waterMat;
+    } else if (mat === "M_Land" || mat === "M_Device") {
+      o.material.roughness = mat === "M_Device" ? 0.5 : 0.92;
+      o.material.metalness = 0;
+      if (!o.name.startsWith("Sky_") && !o.name.startsWith("Orbit_")) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    } else if (mat === "M_Cloud") {
+      o.material.emissiveIntensity = 0.55;
+    }
+    if (o.name === "Island_Top") islandTop = o;
+    if (/^(Device|Village|Screen)_/.test(o.name)) pickables.push(o);
+  });
+  if (islandTop) pickables.push(islandTop);
+
+  for (const o of root.children.slice()) {
+    if (o.name.startsWith("Spin_")) spinners.push(o);
+    else if (/^Float_\d+$/.test(o.name)) floaters.push({ o, y: o.position.y, p: Math.random() * 6.28, r: o.rotation.y });
+    else if (o.name.startsWith("Cloud_")) clouds.push(o);
+    else if (o.name === "Orbit_Satellite") satellite = o;
+  }
+  const cloudRing = new THREE.Group();
+  scene.add(cloudRing);
+  clouds.forEach((c) => cloudRing.attach(c));
+
+  // ---- villages: screen rectangle, label anchor, idle screen picture ----
+  for (const id of VILLAGE_IDS) {
+    const mesh = root.getObjectByName(`Screen_${id}`);
+    const anchorObj = root.getObjectByName(`Anchor_${id}`);
+    const pos = mesh.geometry.attributes.position;
+    const uv = mesh.geometry.attributes.uv;
+    const c = {};
+    for (let i = 0; i < pos.count; i++) {
+      const p = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+      const key = (uv.getY(i) < 0.5 ? "t" : "b") + (uv.getX(i) < 0.5 ? "l" : "r");
+      c[key] = p;
+    }
+    const center = new THREE.Vector3().add(c.tl).add(c.tr).add(c.br).add(c.bl).multiplyScalar(0.25);
+    const right = c.tr.clone().sub(c.tl).normalize();
+    const up = c.tl.clone().sub(c.bl).normalize();
+    const normal = new THREE.Vector3().crossVectors(right, up).normalize();
+    const w = c.tr.distanceTo(c.tl);
+    const h = c.tl.distanceTo(c.bl);
+
+    const cv = document.createElement("canvas");
+    cv.width = 512;
+    cv.height = Math.round((512 * h) / w);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.flipY = false;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    const lit = id === "tools" ? 0.95 : 1.5;
+    mesh.material = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+    mesh.material.color.setScalar(lit);
+    screens[id] = { cv, ctx: cv.getContext("2d"), tex, mesh, lit, dim: 0 };
+
+    const anchor = anchorObj.getWorldPosition(new THREE.Vector3());
+    const marker = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.42, 0),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(VILLAGE_COLORS[id]).multiplyScalar(1.9), toneMapped: false }),
+    );
+    marker.position.copy(anchor);
+    marker.scale.set(1, 1.5, 1);
+    scene.add(marker);
+
+    const ground = new THREE.Vector3(anchor.x, 0.35, anchor.z);
+    villages[id] = {
+      id, anchor, marker, ground, hover: 0,
+      screen: { corners: [c.tl, c.tr, c.br, c.bl], center, right, up, normal, w, h, aspect: w / h },
+    };
+  }
+
+  const redrawScreens = (t) => {
+    for (const id of VILLAGE_IDS) {
+      const s = screens[id];
+      s.ctx.setTransform(1, 0, 0, 1, 0, 0);
+      drawScreen(id, s.ctx, s.cv.width, s.cv.height, t);
+      s.tex.needsUpdate = true;
+    }
+  };
+  redrawScreens(0);
+  document.fonts?.ready.then(() => redrawScreens(0));
+
+  // ---- twinkling stars ----
+  {
+    const n = 1400;
+    const p = new Float32Array(n * 3);
+    const a = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) {
+      const v = new THREE.Vector3().randomDirection().multiplyScalar(900);
+      p.set([v.x, v.y, v.z], i * 3);
+      a.set([Math.random() * 6.28, 1.2 + Math.pow(Math.random(), 3) * 3.2], i * 2);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+    g.setAttribute("seed", new THREE.BufferAttribute(a, 2));
+    const m = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uTime: { value: 0 }, uPx: { value: pixelRatio } },
+      vertexShader: /* glsl */ `
+        attribute vec2 seed; uniform float uTime; uniform float uPx; varying float vA;
+        void main() {
+          vA = 0.55 + 0.45 * sin(uTime * (0.6 + fract(seed.x) * 1.8) + seed.x * 7.0);
+          gl_PointSize = seed.y * uPx;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        varying float vA;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          gl_FragColor = vec4(vec3(1.0, 0.96, 0.9) * 1.6, smoothstep(0.5, 0.0, d) * vA);
+        }`,
+    });
+    const stars = new THREE.Points(g, m);
+    stars.frustumCulled = false;
+    stars.userData.mat = m;
+    scene.add(stars);
+    scene.userData.stars = m;
+  }
+
+  // ---- mist where the waterfall dissolves, fireflies over the island ----
+  const sprites = [];
+  {
+    const dot = document.createElement("canvas");
+    dot.width = dot.height = 64;
+    const dctx = dot.getContext("2d");
+    const grad = dctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, "rgba(255,255,255,1)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    dctx.fillStyle = grad;
+    dctx.fillRect(0, 0, 64, 64);
+    const dotTex = new THREE.CanvasTexture(dot);
+    const mistAt = root.getObjectByName("Anchor_mist")?.getWorldPosition(new THREE.Vector3());
+    const make = (color, opacity) => new THREE.Sprite(new THREE.SpriteMaterial({
+      map: dotTex, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+    }));
+    if (mistAt) {
+      for (let i = 0; i < 14; i++) {
+        const s = make("#9fdcff", 0.2);
+        s.userData = { kind: "mist", base: mistAt.clone().add(new THREE.Vector3(0, 4, 0)), p: Math.random() };
+        sprites.push(s);
+        scene.add(s);
+      }
+    }
+    for (let i = 0; i < 46; i++) {
+      const s = make(i % 3 ? "#ffe9a0" : "#aef7ff", 0.9);
+      const a = Math.random() * 6.28;
+      const r = 3 + Math.random() * 15;
+      s.userData = { kind: "fly", base: new THREE.Vector3(Math.cos(a) * r, 1.6 + Math.random() * 3.2, Math.sin(a) * r), p: Math.random() * 6.28, sp: 0.4 + Math.random() };
+      s.scale.setScalar(0.22);
+      sprites.push(s);
+      scene.add(s);
+    }
+  }
+
+  // ---- post-processing ----
+  const size = new THREE.Vector2(1, 1);
+  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  const composer = new EffectComposer(renderer, target);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.48, 0.7, 1.0);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+
+  // ---- camera rig ----
+  const orbit = { theta: -0.62, phi: 1.1, zoom: 1, vTheta: 0, radius: 60, auto: !reducedMotion };
+  const view = { shift: 0, shiftTarget: 0, y: 0, yTarget: 0 };
+  const pose = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+  const pointer = { x: 0, y: 0 };
+  const parallax = { x: 0, y: 0 };
+  const state = { mode: "world", target: null, progress: 1, flight: null };
+  let layoutFor = () => ({ cx: size.x / 2, cy: size.y / 2, w: 100, h: 75, immersive: false });
+  let introShift = 0.16;
+  let introShiftY = 0;
+
+  const tmpM = new THREE.Matrix4();
+  const tmpV = new THREE.Vector3();
+
+  function orbitRadius() {
+    const aspect = size.x / size.y;
+    const half = THREE.MathUtils.degToRad(FOV / 2);
+    const hHalf = Math.atan(Math.tan(half) * aspect);
+    const fitW = (aspect < 1 ? 23.5 : 36) / Math.tan(hHalf);
+    return Math.max(74, fitW) * orbit.zoom;
+  }
+
+  function orbitPose(out) {
+    const r = (orbit.radius = orbitRadius());
+    const sp = Math.sin(orbit.phi);
+    out.pos.set(Math.sin(orbit.theta) * sp * r, Math.cos(orbit.phi) * r, Math.cos(orbit.theta) * sp * r).add(ORBIT_TARGET);
+    tmpM.lookAt(out.pos, ORBIT_TARGET, THREE.Object3D.DEFAULT_UP);
+    out.quat.setFromRotationMatrix(tmpM);
+    return out;
+  }
+
+  function devicePose(id, out) {
+    const s = villages[id].screen;
+    const L = layoutFor(id);
+    const tanHalf = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const d = (s.h * size.y) / (2 * tanHalf * L.h);
+    const upp = (2 * d * tanHalf) / size.y; // world units per CSS pixel at the screen
+    out.pos.copy(s.center).addScaledVector(s.normal, d)
+      .addScaledVector(s.right, -(L.cx - size.x / 2) * upp)
+      .addScaledVector(s.up, (L.cy - size.y / 2) * upp);
+    tmpM.makeBasis(s.right, s.up, s.normal);
+    out.quat.setFromRotationMatrix(tmpM);
+    return out;
+  }
+
+  const from = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+  const to = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+
+  function goTo(id, { instant = false } = {}) {
+    if (state.flight) state.flight.resolve(false);
+    from.pos.copy(camera.position);
+    from.quat.copy(camera.quaternion);
+    const previous = state.target;
+    state.target = id;
+    state.mode = "flying";
+    state.progress = 0;
+    if (!id && previous) {
+      // come back out on the side of the island we were just visiting
+      const g = villages[previous].ground;
+      orbit.theta = Math.atan2(g.x, g.z);
+      orbit.vTheta = 0;
+    }
+    const dist = from.pos.distanceTo((id ? devicePose(id, to) : orbitPose(to)).pos);
+    const duration = instant || reducedMotion ? 0.001 : clamp(1.5 + dist * 0.016, 1.7, 2.6);
+    const lift = previous && id ? clamp(dist * 0.42, 3, 13) : clamp(dist * 0.07, 0, 5);
+    return new Promise((resolve) => {
+      state.flight = { t: 0, duration, lift, resolve };
+    });
+  }
+
+  function updateCamera(dt) {
+    view.shiftTarget = state.target ? 0 : introShift;
+    view.yTarget = state.target ? 0 : introShiftY;
+    if (state.mode === "world") {
+      if (orbit.auto && !dragging) orbit.theta += dt * 0.035;
+      orbit.theta += orbit.vTheta * dt;
+      orbit.vTheta *= Math.exp(-dt * 3.2);
+      orbitPose(pose);
+    } else if (state.mode === "flying") {
+      const f = state.flight;
+      f.t += dt / f.duration;
+      const e = ease(clamp(f.t, 0, 1));
+      state.progress = clamp(f.t, 0, 1);
+      state.target ? devicePose(state.target, to) : orbitPose(to);
+      pose.pos.lerpVectors(from.pos, to.pos, e);
+      pose.pos.y += Math.sin(Math.PI * e) * f.lift;
+      pose.quat.slerpQuaternions(from.quat, to.quat, e);
+      if (f.t >= 1) {
+        state.mode = state.target ? "screen" : "world";
+        state.flight = null;
+        state.progress = 1;
+        f.resolve(true);
+      }
+    } else {
+      devicePose(state.target, pose);
+    }
+
+    camera.position.copy(pose.pos);
+    camera.quaternion.copy(pose.quat);
+
+    // gentle parallax while sitting in front of a screen
+    const want = state.mode === "screen" && !reducedMotion && !coarse && !layoutFor(state.target).immersive ? 1 : 0;
+    parallax.x += (pointer.x * want - parallax.x) * Math.min(1, dt * 4);
+    parallax.y += (pointer.y * want - parallax.y) * Math.min(1, dt * 4);
+    if (state.target && (Math.abs(parallax.x) > 1e-4 || Math.abs(parallax.y) > 1e-4)) {
+      const s = villages[state.target].screen;
+      const q = new THREE.Quaternion().setFromAxisAngle(s.up, -parallax.x * 0.035)
+        .multiply(new THREE.Quaternion().setFromAxisAngle(s.right, parallax.y * 0.02));
+      camera.position.sub(s.center).applyQuaternion(q).add(s.center);
+      camera.quaternion.premultiply(q);
+    }
+
+    const near = state.target ? (state.mode === "screen" ? 1 : ease(state.progress)) : (state.mode === "flying" ? 1 - ease(state.progress) : 0);
+    face.intensity = 1.7 * near;
+    if (state.target) {
+      const s = villages[state.target].screen;
+      face.target.position.copy(s.center);
+      face.position.copy(s.center).addScaledVector(s.normal, 20).addScaledVector(s.up, 9).addScaledVector(s.right, -7);
+    }
+
+    view.shift += (view.shiftTarget - view.shift) * Math.min(1, dt * 2.6);
+    view.y += (view.yTarget - view.y) * Math.min(1, dt * 2.6);
+    if (Math.abs(view.shift) > 1e-3 || Math.abs(view.y) > 1e-3) {
+      camera.setViewOffset(size.x, size.y, -view.shift * size.x, -view.y * size.y, size.x, size.y);
+    } else if (camera.view) {
+      camera.clearViewOffset();
+    }
+    camera.updateMatrixWorld();
+  }
+
+  // ---- pointer: orbit, zoom, hover, pick ----
+  let dragging = false;
+  let moved = 0;
+  let downAt = 0;
+  const active = new Map();
+  let pinch = 0;
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  let hoverId = null;
+  let onPick = () => {};
+  let onHover = () => {};
+
+  function pick(clientX, clientY) {
+    ndc.set((clientX / size.x) * 2 - 1, -(clientY / size.y) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const hit = raycaster.intersectObjects(pickables, false)[0];
+    if (!hit) return null;
+    const m = /^(?:Device|Village|Screen)_(\w+)$/.exec(hit.object.name);
+    if (m) return m[1];
+    let best = null;
+    let bestD = 7.2;
+    for (const id of VILLAGE_IDS) {
+      const g = villages[id].ground;
+      const d = Math.hypot(hit.point.x - g.x, hit.point.z - g.z);
+      if (d < bestD) { bestD = d; best = id; }
+    }
+    return best;
+  }
+
+  function setHover(id) {
+    if (id === hoverId) return;
+    hoverId = id;
+    canvas.style.cursor = id ? "pointer" : "";
+    onHover(id);
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (state.mode !== "world") return;
+    active.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    canvas.setPointerCapture(e.pointerId);
+    dragging = true;
+    moved = 0;
+    downAt = performance.now();
+    orbit.auto = false;
+    orbit.vTheta = 0;
+    pinch = 0;
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    pointer.x = (e.clientX / size.x) * 2 - 1;
+    pointer.y = (e.clientY / size.y) * 2 - 1;
+    if (state.mode !== "world") return;
+    const prev = active.get(e.pointerId);
+    if (prev && dragging) {
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      active.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (active.size >= 2) {
+        const [a, b] = [...active.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinch) orbit.zoom = clamp(orbit.zoom * (pinch / d), 0.5, 1.35);
+        pinch = d;
+        moved += 10;
+        return;
+      }
+      moved += Math.abs(dx) + Math.abs(dy);
+      const k = 0.0052;
+      orbit.theta -= dx * k;
+      orbit.vTheta = (-dx * k) / Math.max(0.008, 1 / 60);
+      orbit.phi = clamp(orbit.phi - dy * k * 0.7, 0.62, 1.42);
+      canvas.style.cursor = "grabbing";
+    } else if (e.pointerType === "mouse") {
+      setHover(pick(e.clientX, e.clientY));
+    }
+  });
+  const release = (e) => {
+    const wasDown = active.has(e.pointerId);
+    active.delete(e.pointerId);
+    if (!active.size) dragging = false;
+    pinch = 0;
+    if (state.mode !== "world" || !wasDown) return;
+    canvas.style.cursor = hoverId ? "pointer" : "";
+    if (e.type === "pointerup" && moved < 7 && performance.now() - downAt < 500) {
+      const id = pick(e.clientX, e.clientY);
+      if (id) onPick(id);
+    }
+  };
+  canvas.addEventListener("pointerup", release);
+  canvas.addEventListener("pointercancel", release);
+  canvas.addEventListener("pointerleave", () => setHover(null));
+  canvas.addEventListener("wheel", (e) => {
+    if (state.mode !== "world") return;
+    e.preventDefault();
+    orbit.auto = false;
+    orbit.zoom = clamp(orbit.zoom * Math.exp(e.deltaY * 0.0011), 0.5, 1.35);
+  }, { passive: false });
+  window.addEventListener("pointermove", (e) => {
+    pointer.x = (e.clientX / size.x) * 2 - 1;
+    pointer.y = (e.clientY / size.y) * 2 - 1;
+  }, { passive: true });
+
+  // ---- sizing ----
+  function resize() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    size.set(w, h);
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(w, h, false);
+    composer.setPixelRatio(pixelRatio);
+    composer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    scene.userData.stars.uniforms.uPx.value = pixelRatio;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  // ---- per-frame ----
+  const frameCbs = [];
+  const timer = new THREE.Timer();
+  timer.connect(document);
+  let elapsed = 0;
+  let lastScreenDraw = 0;
+  let slow = 0;
+  let frames = 0;
+  let shadowsDirty = 3;
+  let running = true;
+  let tick = 0;
+
+  function animate(dt) {
+    elapsed += dt;
+    waterMat.uniforms.uTime.value = elapsed;
+    scene.userData.stars.uniforms.uTime.value = elapsed;
+    for (const s of spinners) s.rotation.z += dt * 0.9;
+    for (const f of floaters) {
+      f.o.position.y = f.y + Math.sin(elapsed * 0.45 + f.p) * 0.55;
+      f.o.rotation.y = f.r + Math.sin(elapsed * 0.12 + f.p) * 0.25;
+    }
+    cloudRing.rotation.y = elapsed * 0.012;
+    if (satellite) {
+      const a = elapsed * 0.11;
+      satellite.position.set(Math.cos(a) * 33, 15 + Math.sin(a * 2) * 5, Math.sin(a) * 33);
+      satellite.rotation.y = -a;
+      satellite.rotation.z = 0.3;
+    }
+    for (const id of VILLAGE_IDS) {
+      const v = villages[id];
+      const want = hoverId === id && state.mode === "world" ? 1 : 0;
+      v.hover += (want - v.hover) * Math.min(1, dt * 8);
+      const hidden = state.target ? 1 : 0;
+      v.markerFade = (v.markerFade ?? 0) + (hidden - (v.markerFade ?? 0)) * Math.min(1, dt * 5);
+      const s = (1 + v.hover * 0.6) * (1 - v.markerFade);
+      v.marker.visible = s > 0.02;
+      v.marker.scale.set(s, s * 1.5, s);
+      v.marker.position.y = v.anchor.y + Math.sin(elapsed * 1.6 + v.anchor.x) * 0.28;
+      v.marker.rotation.y = elapsed * 0.9;
+      const sc = screens[id];
+      sc.dim += ((dimmed === id ? 1 : 0) - sc.dim) * Math.min(1, dt * 9);
+      sc.mesh.material.color.setScalar(sc.lit * (1 + v.hover * 0.35) * (1 - sc.dim * 0.95));
+    }
+    for (const s of sprites) {
+      const u = s.userData;
+      if (u.kind === "mist") {
+        u.p = (u.p + dt * 0.16) % 1;
+        s.position.set(u.base.x + Math.sin(u.p * 20 + u.base.z) * 1.2, u.base.y - u.p * 7, u.base.z + Math.cos(u.p * 17) * 1.2);
+        s.scale.setScalar(2 + u.p * 5);
+        s.material.opacity = 0.22 * Math.sin(Math.PI * u.p);
+      } else {
+        s.position.set(
+          u.base.x + Math.sin(elapsed * 0.3 * u.sp + u.p) * 1.2,
+          u.base.y + Math.sin(elapsed * 0.5 * u.sp + u.p * 2) * 0.6,
+          u.base.z + Math.cos(elapsed * 0.27 * u.sp + u.p) * 1.2,
+        );
+        s.material.opacity = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(elapsed * 1.7 * u.sp + u.p * 5));
+      }
+    }
+    if (elapsed - lastScreenDraw > 0.3 && state.mode !== "screen") {
+      lastScreenDraw = elapsed;
+      redrawScreens(elapsed);
+    }
+  }
+
+  function loop() {
+    if (!running) return;
+    requestAnimationFrame(loop);
+    timer.update();
+    const dt = Math.min(timer.getDelta(), 0.1);
+    animate(reducedMotion ? dt * 0.35 : dt);
+    updateCamera(dt);
+    for (const cb of frameCbs) cb(dt, elapsed);
+    if (shadowsDirty > 0) {
+      renderer.shadowMap.needsUpdate = true;
+      shadowsDirty--;
+    }
+    bloom.strength += ((state.target ? 0.3 : 0.48) - bloom.strength) * Math.min(1, dt * 3);
+    // behind an open screen the scene is mostly hidden: draw it at half rate
+    tick++;
+    if (state.mode === "screen" && tick % 2 && Math.abs(parallax.x - pointer.x) < 0.02) return;
+    if (bloomOn) composer.render(dt);
+    else renderer.render(scene, camera);
+
+    // step quality down once if the device cannot keep up
+    if (quality === "auto") {
+      frames++;
+      if (dt > 0.045) slow++;
+      if (frames === 150) {
+        if (slow > 70) {
+          if (pixelRatio > 1) { pixelRatio = 1; resize(); }
+          else if (bloomOn) { bloomOn = false; renderer.toneMappingExposure = 1.2; }
+        }
+        frames = 0;
+        slow = 0;
+      }
+    }
+  }
+
+  // ---- projection helpers for the HTML layer ----
+  function toScreen(v, out = {}) {
+    tmpV.copy(v).project(camera);
+    out.x = (tmpV.x * 0.5 + 0.5) * size.x;
+    out.y = (-tmpV.y * 0.5 + 0.5) * size.y;
+    out.visible = tmpV.z < 1;
+    return out;
+  }
+
+  return {
+    villages,
+    state,
+    size,
+    start() { timer.reset(); loop(); },
+    stop() { running = false; },
+    goTo,
+    onFrame(cb) { frameCbs.push(cb); },
+    onPick(cb) { onPick = cb; },
+    onHover(cb) { onHover = cb; },
+    setHover,
+    setDimmed(id) { dimmed = id; },
+    setLayout(fn) { layoutFor = fn; },
+    setIntroShift(x, y = 0) { introShift = x; introShiftY = y; },
+    labelPoint(id, out) { return toScreen(villages[id].marker.position, out); },
+    screenCorners(id) { return villages[id].screen.corners.map((c) => toScreen(c)); },
+    /** Fly in from far away when the page first opens. */
+    openingShot() {
+      orbit.theta = -1.5;
+      orbitPose(pose);
+      camera.position.copy(pose.pos).multiplyScalar(2.3).add(new THREE.Vector3(0, -26, 0));
+      camera.quaternion.copy(pose.quat);
+      orbit.theta = -0.62;
+      return goTo(null);
+    },
+    snapshotPose() { orbitPose(pose); camera.position.copy(pose.pos); camera.quaternion.copy(pose.quat); },
+    render() { composer.render(0); },
+  };
+}

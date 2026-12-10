@@ -1,0 +1,269 @@
+// Page logic: boots the 3D world, glues each HTML "screen" onto its 3D device,
+// and handles navigation between the island and the four villages.
+
+import { VILLAGE_IDS, VILLAGE_COLORS, createWorld, webglAvailable } from "./scene.js";
+
+const doc = document.documentElement;
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const params = new URLSearchParams(location.search);
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const TITLES = { about: "About", demos: "Demos", articles: "Articles", tools: "Tools" };
+const HINTS = { about: "Old television", demos: "Arcade cabinet", articles: "Beige computer", tools: "Pocket calculator" };
+const DEVICE = { about: "tv", demos: "arcade", articles: "computer", tools: "calculator" };
+
+const loader = $(".loader");
+const loaderBar = $(".loader-bar span");
+const loaderNote = $(".loader-note");
+const deck = $(".deck");
+const labelsEl = $(".labels");
+const sections = Object.fromEntries(VILLAGE_IDS.map((id) => [id, document.getElementById(id)]));
+
+function staticMode(reason) {
+  // No WebGL (or it failed): the page stays a readable document with the Blender still behind it.
+  doc.classList.add("is-static");
+  doc.classList.remove("has-world");
+  loader.remove();
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-go]");
+    if (b) document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
+  });
+  if (reason) console.info("David Demos: showing the static page —", reason);
+}
+
+// CSS matrix3d that maps a w×h box at the page origin onto four screen points.
+function quadMatrix(w, h, p) {
+  const [p0, p1, p2, p3] = p; // tl, tr, br, bl
+  const dx1 = p1.x - p2.x, dx2 = p3.x - p2.x, dx3 = p0.x - p1.x + p2.x - p3.x;
+  const dy1 = p1.y - p2.y, dy2 = p3.y - p2.y, dy3 = p0.y - p1.y + p2.y - p3.y;
+  const den = dx1 * dy2 - dx2 * dy1;
+  const g = (dx3 * dy2 - dx2 * dy3) / den;
+  const hh = (dx1 * dy3 - dx3 * dy1) / den;
+  const a = p1.x - p0.x + g * p1.x, b = p3.x - p0.x + hh * p3.x, c = p0.x;
+  const d = p1.y - p0.y + g * p1.y, e = p3.y - p0.y + hh * p3.y, f = p0.y;
+  return `matrix3d(${a / w},${d / w},0,${g / w},${b / h},${e / h},0,${hh / h},0,0,1,0,${c},${f},0,1)`;
+}
+
+async function boot() {
+  if (params.has("static") || !webglAvailable()) return staticMode("WebGL 2 is not available");
+
+  doc.classList.add("has-world");
+  let world;
+  try {
+    world = await createWorld({
+      canvas: $("#world"),
+      reducedMotion,
+      quality: ["high", "low"].includes(params.get("q")) ? params.get("q") : "auto",
+      onProgress: (p) => { loaderBar.style.transform = `scaleX(${Math.max(0.04, p)})`; },
+    });
+  } catch (err) {
+    console.error(err);
+    return staticMode("the 3D world could not be loaded");
+  }
+  window.__world = world; // handy for debugging and automated checks
+
+  // ---- layout of the HTML screen for each village ----
+  const layoutCache = {};
+  function layoutFor(id) {
+    const W = window.innerWidth, H = window.innerHeight;
+    const key = `${id}:${W}x${H}`;
+    if (layoutCache.key === key) return layoutCache.value;
+    const a = world.villages[id].screen.aspect;
+    const top = 70, bottom = 118, side = Math.max(28, W * 0.05);
+    const availW = W - side * 2, availH = H - top - bottom;
+    const w = Math.min(availW, availH * a), h = w / a;
+    let value;
+    if (w < 640 || h < 420) {
+      const hh = Math.max(H * 1.1, (W * 1.1) / a); // fill the whole view with the glass
+      value = { cx: W / 2, cy: H / 2, w: hh * a, h: hh, immersive: true };
+    } else {
+      value = { cx: W / 2, cy: top + availH / 2, w, h, immersive: false };
+    }
+    layoutCache.key = key;
+    layoutCache.value = value;
+    return value;
+  }
+  world.setLayout(layoutFor);
+  const setIntroShift = () => {
+    const wide = window.innerWidth >= 900;
+    world.setIntroShift(wide ? 0.15 : 0, wide ? 0 : 0.07);
+  };
+  setIntroShift();
+
+  // ---- floating labels over the villages ----
+  const labels = {};
+  for (const id of VILLAGE_IDS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "label";
+    b.tabIndex = -1;
+    b.dataset.go = id;
+    b.style.setProperty("--c", VILLAGE_COLORS[id]);
+    b.innerHTML = `<b>${TITLES[id]}</b><i>${HINTS[id]}</i>`;
+    b.addEventListener("pointerenter", () => world.setHover(id));
+    b.addEventListener("pointerleave", () => world.setHover(null));
+    labelsEl.append(b);
+    labels[id] = b;
+  }
+
+  // ---- navigation state ----
+  let current = null;   // village we are at or heading to
+  let shown = null;     // village whose HTML screen is switched on
+  let token = 0;
+
+  function sizeScreen(id) {
+    const el = sections[id];
+    const L = layoutFor(id);
+    el.classList.toggle("is-immersive", L.immersive);
+    if (L.immersive) {
+      el.style.width = el.style.height = el.style.transform = "";
+    } else {
+      el.style.width = `${Math.round(L.w)}px`;
+      el.style.height = `${Math.round(L.h)}px`;
+    }
+  }
+
+  function switchOn(id) {
+    if (shown === id) return;
+    switchOff();
+    shown = id;
+    world.setDimmed(id);
+    sizeScreen(id);
+    const el = sections[id];
+    el.classList.remove("is-off");
+    el.classList.add("is-on");
+    $(".screen-scroll", el).scrollTop = 0;
+  }
+
+  function switchOff() {
+    if (!shown) return;
+    const el = sections[shown];
+    el.classList.remove("is-on");
+    el.classList.add("is-off");
+    setTimeout(() => el.classList.remove("is-off"), 260);
+    shown = null;
+    world.setDimmed(null);
+  }
+
+  function setChrome(id) {
+    doc.dataset.view = id ? "screen" : "world";
+    if (id) doc.dataset.device = DEVICE[id]; else delete doc.dataset.device;
+    deck.hidden = !id;
+    for (const b of $$("[data-go]", deck)) {
+      const on = b.dataset.go === id;
+      b.classList.toggle("is-current", on);
+      if (on) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+    }
+    for (const b of $$(".dock [data-go]")) b.tabIndex = id ? -1 : 0;
+    document.title = id ? `${TITLES[id]} — David Demos` : "David — Making AI less overwhelming";
+  }
+
+  async function go(id, { push = true, instant = false, focus = true } = {}) {
+    if (id && !VILLAGE_IDS.includes(id)) id = null;
+    if (id === current && world.state.mode !== "flying") return;
+    const mine = ++token;
+    current = id;
+    world.setHover(null);
+    if (push) {
+      const url = id ? `#${id}` : location.pathname + location.search;
+      if (history.state?.village !== id) history.pushState({ village: id }, "", url);
+    }
+    switchOff();
+    setChrome(id);
+    doc.classList.add("is-flying");
+    const arrived = await world.goTo(id, { instant });
+    if (!arrived || mine !== token) return;
+    doc.classList.remove("is-flying");
+    if (id) {
+      switchOn(id);
+      if (focus) sections[id].focus({ preventScroll: true });
+    } else if (focus && document.activeElement && document.activeElement !== document.body) {
+      document.activeElement.blur?.();
+    }
+  }
+
+  const step = (dir) => {
+    const i = VILLAGE_IDS.indexOf(current);
+    go(VILLAGE_IDS[(i + dir + VILLAGE_IDS.length) % VILLAGE_IDS.length]);
+  };
+
+  // ---- wiring ----
+  document.addEventListener("click", (e) => {
+    const goBtn = e.target.closest("[data-go]");
+    if (goBtn) { e.preventDefault(); go(goBtn.dataset.go); return; }
+    const stepBtn = e.target.closest("[data-step]");
+    if (stepBtn) { step(Number(stepBtn.dataset.step)); return; }
+    if (e.target.closest("[data-exit]")) { go(null); return; }
+    const brand = e.target.closest(".brand");
+    if (brand && current) { e.preventDefault(); go(null); }
+  });
+  world.onPick((id) => go(id));
+  world.onHover((id) => {
+    for (const k of VILLAGE_IDS) labels[k].classList.toggle("is-hover", k === id);
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.key === "Escape" && current) { go(null); return; }
+    if (current && e.key === "ArrowRight") { step(1); return; }
+    if (current && e.key === "ArrowLeft") { step(-1); return; }
+    const n = Number(e.key);
+    if (n >= 1 && n <= VILLAGE_IDS.length) go(VILLAGE_IDS[n - 1]);
+  });
+  window.addEventListener("popstate", () => {
+    const id = location.hash.slice(1);
+    go(VILLAGE_IDS.includes(id) ? id : null, { push: false });
+  });
+  window.addEventListener("resize", () => {
+    setIntroShift();
+    if (shown) sizeScreen(shown);
+  });
+
+  // ---- every frame: stick labels and the active screen to the 3D scene ----
+  const pt = {};
+  world.onFrame(() => {
+    const st = world.state;
+    const showLabels = st.mode === "world" || (st.mode === "flying" && !st.target && st.progress > 0.55);
+    labelsEl.classList.toggle("is-visible", showLabels && !doc.classList.contains("is-loading"));
+    if (showLabels) {
+      for (const id of VILLAGE_IDS) {
+        world.labelPoint(id, pt);
+        labels[id].style.transform = `translate(-50%, -100%) translate(${pt.x.toFixed(1)}px, ${(pt.y - 26).toFixed(1)}px)`;
+        labels[id].style.visibility = pt.visible ? "visible" : "hidden";
+      }
+    }
+    // the screen switches on during the last part of the approach
+    if (st.mode === "flying" && st.target && st.progress > 0.8 && shown !== st.target) switchOn(st.target);
+    if (shown) {
+      const el = sections[shown];
+      if (!el.classList.contains("is-immersive")) {
+        const L = layoutFor(shown);
+        el.style.transform = quadMatrix(Math.round(L.w), Math.round(L.h), world.screenCorners(shown));
+      }
+    }
+  });
+
+  // ---- go ----
+  doc.classList.add("is-loading");
+  setChrome(null);
+  world.start();
+  await document.fonts?.ready;
+  loaderNote.textContent = "Ready.";
+  doc.classList.remove("is-loading");
+  doc.classList.add("is-ready");
+  setTimeout(() => loader.remove(), 900);
+
+  const first = location.hash.slice(1);
+  history.replaceState({ village: VILLAGE_IDS.includes(first) ? first : null }, "");
+  if (VILLAGE_IDS.includes(first)) {
+    world.snapshotPose();
+    go(first, { push: false, focus: false });
+  } else if (reducedMotion) {
+    world.snapshotPose();
+  } else {
+    world.openingShot();
+  }
+}
+
+boot();

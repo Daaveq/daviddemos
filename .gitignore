@@ -1,2 +1,5 @@
 .production/
 .env
+blender/preview/
+__pycache__/
+*.blend1

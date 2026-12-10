@@ -1,1214 +1,234 @@
 <!doctype html>
-<html lang="en" data-theme="minimal">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="David builds practical AI demos, articles, and tools—and explains what worked without the buzzwords.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="David builds practical AI demos, articles, and tools—and explains what worked without the buzzwords. Explore them on a small plot of land in space.">
+  <meta name="theme-color" content="#07051a">
+  <meta property="og:title" content="David — Making AI less overwhelming">
+  <meta property="og:description" content="A small plot of land in space. Pick a village: About, Demos, Articles, or Tools.">
+  <meta property="og:image" content="https://daviddemos.com/assets/world/poster.jpg">
   <title>David — Making AI less overwhelming</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
-  <script>
-    try {
-      if (localStorage.getItem("david-site-mode") === "8bit") delete document.documentElement.dataset.theme;
-    } catch (error) {
-      // The default 8-bit mode remains available when storage is blocked.
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="world/world.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
     }
   </script>
-  <style>
-    :root {
-      --night: #0b1020;
-      --night-2: #10182c;
-      --panel: #17233c;
-      --cream: #fff4d6;
-      --muted: #b8c5d6;
-      --cyan: #56e5ff;
-      --mint: #69f0ae;
-      --yellow: #ffd166;
-      --coral: #ff6b6b;
-      --violet: #a98bff;
-      --ink: #09101e;
-      --pixel: 4px;
-    }
-
-    * { box-sizing: border-box; }
-
-    html {
-      background: var(--night);
-      color-scheme: dark;
-      scroll-behavior: smooth;
-      overflow-x: clip;
-    }
-
-    body {
-      margin: 0;
-      min-width: 320px;
-      overflow-x: clip;
-      background: var(--night);
-      color: var(--cream);
-      font-family: "VT323", ui-monospace, monospace;
-      font-size: 22px;
-      cursor: none;
-    }
-
-    .world-grid {
-      --grid-offset: 0px;
-      position: fixed;
-      inset: -80px;
-      z-index: 0;
-      pointer-events: none;
-      opacity: .04;
-      background-image:
-        linear-gradient(rgba(86, 229, 255, .48) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(86, 229, 255, .48) 1px, transparent 1px);
-      background-position: center var(--grid-offset);
-      background-size: 72px 72px;
-      mask-image: radial-gradient(ellipse at center, #000 18%, rgba(0, 0, 0, .72) 60%, transparent 100%);
-      transition: opacity 180ms linear;
-      will-change: background-position, opacity;
-    }
-
-    body::after {
-      content: "";
-      position: fixed;
-      inset: 0;
-      z-index: 9990;
-      pointer-events: none;
-      opacity: .16;
-      background: repeating-linear-gradient(
-        to bottom,
-        transparent 0,
-        transparent 3px,
-        rgba(0, 0, 0, .22) 4px
-      );
-      mix-blend-mode: multiply;
-    }
-
-    a, button { cursor: none; }
-
-    a:focus-visible,
-    button:focus-visible {
-      outline: 4px solid var(--yellow);
-      outline-offset: 5px;
-    }
-
-    .skip-link {
-      position: fixed;
-      top: 12px;
-      left: 12px;
-      z-index: 10000;
-      padding: 10px 14px;
-      color: var(--ink);
-      background: var(--yellow);
-      font-family: "Press Start 2P", monospace;
-      font-size: 10px;
-      transform: translateY(-180%);
-    }
-
-    .skip-link:focus { transform: translateY(0); }
-
-    .pixel-cursor {
-      position: fixed;
-      z-index: 10001;
-      top: 0;
-      left: 0;
-      width: 6px;
-      height: 6px;
-      pointer-events: none;
-      background: var(--cream);
-      box-shadow:
-        0 6px var(--cream),
-        0 12px var(--cream),
-        6px 12px var(--cream),
-        0 18px var(--cream),
-        6px 18px var(--cream),
-        12px 18px var(--cream),
-        0 24px var(--cream),
-        6px 24px var(--cream),
-        12px 24px var(--night),
-        6px 30px var(--night),
-        12px 30px var(--cream),
-        18px 30px var(--cream);
-      filter: drop-shadow(2px 2px 0 var(--night));
-      transform: translate(-50px, -50px);
-      transition: filter 100ms ease;
-    }
-
-    .pixel-cursor.is-active {
-      filter: drop-shadow(2px 2px 0 var(--night)) drop-shadow(0 0 5px var(--cyan));
-    }
-
-    .intro {
-      position: relative;
-      height: 190vh;
-      min-height: 1040px;
-    }
-
-    .intro-sticky {
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      min-height: 620px;
-      overflow: hidden;
-      isolation: isolate;
-      display: grid;
-      place-items: center;
-    }
-
-    #particle-field {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      image-rendering: pixelated;
-      z-index: -1;
-    }
-
-    .intro-copy {
-      width: min(900px, calc(100% - 40px));
-      text-align: center;
-      transform: translateY(-2vh);
-      will-change: transform, opacity, filter;
-    }
-
-    .eyebrow {
-      margin: 0 0 24px;
-      color: var(--cyan);
-      font-family: "Press Start 2P", monospace;
-      font-size: clamp(9px, 1.1vw, 13px);
-      line-height: 1.8;
-      letter-spacing: .05em;
-      text-transform: uppercase;
-    }
-
-    .intro h1 {
-      max-width: 860px;
-      margin: 0 auto;
-      font-family: "Press Start 2P", monospace;
-      font-size: clamp(25px, 4.7vw, 60px);
-      line-height: 1.35;
-      text-wrap: balance;
-      text-shadow: 5px 5px 0 rgba(0, 0, 0, .45);
-    }
-
-    .intro h1 .ai {
-      display: block;
-      margin-bottom: 32px;
-      color: var(--yellow);
-      font-size: clamp(64px, 14vw, 164px);
-      line-height: 1;
-      text-shadow:
-        6px 0 0 var(--coral),
-        0 6px 0 var(--violet),
-        6px 6px 0 rgba(0, 0, 0, .5);
-    }
-
-    .scroll-cue {
-      position: absolute;
-      bottom: clamp(96px, 16vh, 170px);
-      left: 50%;
-      display: grid;
-      gap: 10px;
-      justify-items: center;
-      color: var(--muted);
-      font-family: "Press Start 2P", monospace;
-      font-size: 9px;
-      letter-spacing: .05em;
-      transform: translateX(-50%);
-      animation: none;
-    }
-
-    .scroll-cue::after {
-      content: "";
-      width: 12px;
-      height: 12px;
-      border-right: 4px solid var(--cyan);
-      border-bottom: 4px solid var(--cyan);
-      transform: rotate(45deg);
-    }
-
-    @keyframes cue-blink { 50% { opacity: .32; } }
-
-    main {
-      position: relative;
-      z-index: 2;
-      margin-top: -66vh;
-    }
-
-    .section {
-      position: relative;
-      width: min(1180px, calc(100% - 40px));
-      margin: 0 auto;
-      padding: 110px 0;
-    }
-
-    .about {
-      min-height: 94vh;
-      display: grid;
-      grid-template-columns: minmax(300px, .9fr) minmax(360px, 1.1fr);
-      gap: clamp(42px, 7vw, 100px);
-      align-items: center;
-    }
-
-    .portrait-wrap {
-      position: relative;
-      align-self: end;
-      min-height: 600px;
-      display: grid;
-      align-items: end;
-      opacity: 0;
-      transform: translate(-70px, 50px);
-      transition: opacity 700ms steps(7, end), transform 700ms steps(7, end);
-    }
-
-    .portrait-wrap::before {
-      content: "";
-      position: absolute;
-      left: 8%;
-      right: 2%;
-      bottom: 0;
-      height: 72%;
-      border: var(--pixel) solid var(--cyan);
-      background:
-        linear-gradient(135deg, transparent 48%, rgba(86, 229, 255, .11) 49%, rgba(86, 229, 255, .11) 51%, transparent 52%),
-        var(--panel);
-      background-size: 22px 22px;
-      box-shadow:
-        8px 8px 0 var(--violet),
-        16px 16px 0 rgba(0, 0, 0, .42);
-    }
-
-    .portrait-wrap::after {
-      content: "PLAYER 01";
-      position: absolute;
-      left: 13%;
-      bottom: 2%;
-      padding: 8px 10px;
-      color: var(--ink);
-      background: var(--yellow);
-      font-family: "Press Start 2P", monospace;
-      font-size: 9px;
-    }
-
-    .portrait-media {
-      position: absolute;
-      left: calc(8% + 10px);
-      right: calc(2% + 10px);
-      bottom: 10px;
-      z-index: 1;
-      display: grid;
-      width: auto;
-      height: calc(72% - 20px);
-      overflow: hidden;
-      align-items: end;
-    }
-
-    .portrait-media img { grid-area: 1 / 1; }
-    .portrait-photo { display: none; }
-
-    .portrait-wrap img {
-      position: relative;
-      z-index: 1;
-      display: block;
-      width: min(100%, 610px);
-      max-height: 710px;
-      object-fit: contain;
-      object-position: center bottom;
-      image-rendering: pixelated;
-      filter: drop-shadow(9px 9px 0 rgba(0, 0, 0, .38));
-    }
-
-    .portrait-wrap .portrait-photo { display: none; }
-
-    .portrait-wrap .portrait-pixel {
-      width: min(148%, 800px);
-      max-width: none;
-      justify-self: center;
-      transform: translateY(5%) scale(1.18);
-      transform-origin: center bottom;
-    }
-
-    .about-copy {
-      opacity: 0;
-      transform: translateX(70px);
-      transition: opacity 700ms steps(7, end) 120ms, transform 700ms steps(7, end) 120ms;
-    }
-
-    .about.is-visible .portrait-wrap,
-    .about.is-visible .about-copy {
-      opacity: 1;
-      transform: translate(0, 0);
-    }
-
-    .kicker {
-      display: inline-flex;
-      gap: 9px;
-      align-items: center;
-      margin: 0 0 24px;
-      color: var(--mint);
-      font-family: "Press Start 2P", monospace;
-      font-size: 10px;
-      line-height: 1.7;
-      text-transform: uppercase;
-    }
-
-    .kicker::before {
-      content: "";
-      width: 11px;
-      height: 11px;
-      background: var(--mint);
-      box-shadow: 4px 4px 0 rgba(105, 240, 174, .25);
-    }
-
-    .about h2,
-    .resources h2 {
-      margin: 0;
-      font-family: "Press Start 2P", monospace;
-      font-size: clamp(26px, 4vw, 48px);
-      line-height: 1.35;
-      text-wrap: balance;
-    }
-
-    .about h2 span { color: var(--yellow); }
-
-    .role {
-      margin: 18px 0 32px;
-      color: var(--cyan);
-      font-family: "Press Start 2P", monospace;
-      font-size: clamp(11px, 1.25vw, 15px);
-      line-height: 1.8;
-    }
-
-    .bio {
-      max-width: 660px;
-      margin: 0;
-      color: var(--muted);
-      font-size: clamp(24px, 2.4vw, 31px);
-      line-height: 1.25;
-    }
-
-    .bio strong { color: var(--cream); font-weight: 400; }
-
-    .status {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      margin-top: 34px;
-      color: var(--cream);
-      font-family: "Press Start 2P", monospace;
-      font-size: 9px;
-      line-height: 1.8;
-    }
-
-    .status-dot {
-      width: 10px;
-      height: 10px;
-      flex: 0 0 auto;
-      background: var(--mint);
-      box-shadow: 0 0 0 4px rgba(105, 240, 174, .15);
-      animation: status-pulse 1.4s steps(2, end) infinite;
-    }
-
-    @keyframes status-pulse { 50% { opacity: .28; } }
-
-    .resources { padding-top: 150px; padding-bottom: 150px; }
-
-    .resources-head {
-      display: grid;
-      grid-template-columns: 1fr minmax(280px, .65fr);
-      gap: 40px;
-      align-items: end;
-      margin-bottom: 64px;
-    }
-
-    .resources h2 span { color: var(--coral); }
-
-    .resources-intro {
-      margin: 0;
-      color: var(--muted);
-      font-size: 27px;
-      line-height: 1.25;
-    }
-
-    .resource-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 24px;
-    }
-
-    .resource-card {
-      position: relative;
-      min-height: 330px;
-      padding: 30px 26px;
-      overflow: hidden;
-      border: var(--pixel) solid currentColor;
-      color: var(--cyan);
-      background: var(--panel);
-      box-shadow: 9px 9px 0 rgba(0, 0, 0, .52);
-      transition: transform 150ms steps(2, end), box-shadow 150ms steps(2, end);
-    }
-
-    .resource-card:nth-child(2) { color: var(--yellow); }
-    .resource-card:nth-child(3) { color: var(--violet); }
-
-    .resource-card:hover,
-    .resource-card:focus-within {
-      transform: translate(-4px, -4px);
-      box-shadow: 13px 13px 0 rgba(0, 0, 0, .52);
-    }
-
-    .card-number {
-      display: block;
-      margin-bottom: 48px;
-      font-family: "Press Start 2P", monospace;
-      font-size: 10px;
-    }
-
-    .card-icon {
-      width: 58px;
-      height: 58px;
-      margin-bottom: 28px;
-      color: currentColor;
-      image-rendering: pixelated;
-    }
-
-    .resource-card h3 {
-      margin: 0 0 14px;
-      color: var(--cream);
-      font-family: "Press Start 2P", monospace;
-      font-size: 17px;
-      line-height: 1.5;
-      text-transform: uppercase;
-    }
-
-    .resource-card p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 23px;
-      line-height: 1.2;
-    }
-
-    .coming-soon {
-      position: absolute;
-      top: 22px;
-      right: -34px;
-      width: 148px;
-      padding: 8px 0;
-      color: var(--ink);
-      background: currentColor;
-      font-family: "Press Start 2P", monospace;
-      font-size: 7px;
-      line-height: 1.4;
-      text-align: center;
-      transform: rotate(45deg);
-    }
-
-    footer {
-      padding: 40px 20px 54px;
-      border-top: var(--pixel) solid rgba(184, 197, 214, .2);
-      color: var(--muted);
-      font-family: "Press Start 2P", monospace;
-      font-size: 8px;
-      line-height: 1.8;
-      text-align: center;
-    }
-
-    @media (max-width: 860px) {
-      .intro { height: 165vh; }
-      main { margin-top: -48vh; }
-      .about {
-        grid-template-columns: 1fr;
-        padding-top: 80px;
-      }
-      .portrait-wrap {
-        min-height: 470px;
-        order: 2;
-        transform: translateY(45px);
-      }
-      .about-copy {
-        order: 1;
-        transform: translateY(35px);
-      }
-      .resources-head { grid-template-columns: 1fr; }
-      .resource-grid { grid-template-columns: 1fr; }
-      .resource-card { min-height: 270px; }
-    }
-
-    @media (max-width: 560px) {
-      body { font-size: 20px; }
-      .intro-sticky { min-height: 520px; }
-      .intro-copy { width: calc(100% - 28px); }
-      .intro h1 { font-size: clamp(22px, 7vw, 34px); }
-      .intro h1 .ai { margin-bottom: 26px; font-size: clamp(66px, 27vw, 110px); }
-      .section { width: min(100% - 28px, 1180px); padding-top: 84px; padding-bottom: 84px; }
-      .portrait-wrap { min-height: 390px; }
-      .about h2, .resources h2 { font-size: clamp(24px, 8.5vw, 34px); }
-      .bio, .resources-intro { font-size: 23px; }
-      .resource-card { padding: 26px 22px; }
-      .scroll-cue { bottom: 110px; }
-    }
-
-    @media (pointer: coarse), (hover: none) {
-      body, a, button { cursor: auto; }
-      .pixel-cursor { display: none; }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after {
-        animation-duration: .01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: .01ms !important;
-      }
-    }
-
-    .mode-switch {
-      position: fixed;
-      top: 22px;
-      right: 22px;
-      z-index: 9995;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      width: 190px;
-      min-height: 50px;
-      padding: 5px;
-      border: 3px solid var(--cyan);
-      appearance: none;
-      color: var(--cream);
-      background: var(--night-2);
-      box-shadow: 5px 5px 0 rgba(0, 0, 0, .45);
-      font-family: "Press Start 2P", monospace;
-      font-size: 7px;
-      line-height: 1;
-      text-transform: uppercase;
-    }
-
-    .mode-switch::before {
-      content: "";
-      position: absolute;
-      inset: 5px 5px 5px auto;
-      z-index: 0;
-      width: calc(50% - 5px);
-      background: var(--cyan);
-    }
-
-    .mode-option { position: relative; z-index: 1; display: grid; place-items: center; color: var(--muted); }
-    .mode-option:last-child { color: var(--ink); }
-
-    html[data-theme="minimal"] {
-      --night: #e9edf2;
-      --night-2: #e9edf2;
-      --panel: #e9edf2;
-      --cream: #17202a;
-      --muted: #66717e;
-      --cyan: #489cc1;
-      --mint: #21a87d;
-      --yellow: #ff7272;
-      --coral: #ff7272;
-      --violet: #7b83d6;
-      --ink: #17202a;
-      color-scheme: light;
-      background: #e9edf2;
-    }
-
-    html[data-theme="minimal"] body {
-      background: #e9edf2;
-      color: #17202a;
-      font-family: "Manrope", system-ui, sans-serif;
-      font-size: 17px;
-      cursor: auto;
-    }
-
-    html[data-theme="minimal"] body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      background:
-        radial-gradient(circle at 18% 12%, rgba(255, 255, 255, .9), transparent 28%),
-        radial-gradient(circle at 82% 44%, rgba(210, 219, 230, .7), transparent 34%);
-    }
-
-    html[data-theme="minimal"] body::after { display: none; }
-    html[data-theme="minimal"] a,
-    html[data-theme="minimal"] button { cursor: pointer; }
-    html[data-theme="minimal"] .pixel-cursor { display: none; }
-
-    html[data-theme="minimal"] .world-grid {
-      opacity: .34 !important;
-      background-image: radial-gradient(circle, rgba(255, 255, 255, .95) 0 2px, transparent 3px);
-      background-size: 34px 34px;
-      mask-image: linear-gradient(to bottom, #000, transparent 72%);
-    }
-
-    html[data-theme="minimal"] .mode-switch {
-      width: 210px;
-      min-height: 54px;
-      padding: 6px;
-      border: 0;
-      border-radius: 18px;
-      color: #17202a;
-      background: #e9edf2;
-      box-shadow: -7px -7px 16px rgba(255, 255, 255, .85), 7px 7px 16px rgba(174, 184, 197, .52);
-      font-family: "Manrope", system-ui, sans-serif;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: .08em;
-    }
-
-    html[data-theme="minimal"] .mode-switch::before {
-      inset: 6px auto 6px 6px;
-      width: calc(50% - 6px);
-      border-radius: 13px;
-      background: #e9edf2;
-      box-shadow: inset -3px -3px 7px rgba(255, 255, 255, .9), inset 3px 3px 7px rgba(174, 184, 197, .48);
-    }
-
-    html[data-theme="minimal"] .mode-option,
-    html[data-theme="minimal"] .mode-option:last-child { color: #7b8692; }
-    html[data-theme="minimal"] .mode-option:first-child { color: #17202a; }
-
-    html[data-theme="minimal"] a:focus-visible,
-    html[data-theme="minimal"] button:focus-visible { outline: 3px solid #489cc1; outline-offset: 5px; }
-
-    html[data-theme="minimal"] .skip-link {
-      color: #17202a;
-      background: #e9edf2;
-      border-radius: 12px;
-      box-shadow: 5px 5px 12px rgba(174, 184, 197, .55);
-      font-family: "Manrope", system-ui, sans-serif;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    html[data-theme="minimal"] .intro { height: 165vh; }
-    html[data-theme="minimal"] .intro-sticky { min-height: 580px; background: linear-gradient(145deg, rgba(255, 255, 255, .2), transparent 62%); }
-    html[data-theme="minimal"] #particle-field { image-rendering: auto; opacity: .58; }
-    html[data-theme="minimal"] .intro-copy { width: min(980px, calc(100% - 48px)); transform: translateY(-1vh); }
-
-    html[data-theme="minimal"] .eyebrow,
-    html[data-theme="minimal"] .kicker {
-      color: #687480;
-      font-family: "Manrope", system-ui, sans-serif;
-      font-size: 11px;
-      font-weight: 700;
-      line-height: 1.5;
-      letter-spacing: .18em;
-      text-transform: uppercase;
-    }
-
-    html[data-theme="minimal"] .intro h1 {
-      max-width: 900px;
-      color: #17202a;
-      font-family: "Manrope", system-ui, sans-serif;
-      font-size: clamp(38px, 6vw, 78px);
-      font-weight: 500;
-      line-height: 1.08;
-      letter-spacing: -.055em;
-      text-shadow: none;
-    }
-
-    html[data-theme="minimal"] .intro h1 .ai {
-      width: max-content;
-      margin: 0 auto 34px;
-      padding: .12em .42em .18em;
-      border-radius: 32px;
-      color: #17202a;
-      background: #e9edf2;
-      box-shadow: -16px -16px 30px rgba(255, 255, 255, .92), 16px 16px 30px rgba(174, 184, 197, .52);
-      font-size: clamp(84px, 16vw, 190px);
-      font-weight: 600;
-      line-height: .9;
-      letter-spacing: -.09em;
-      text-shadow: none;
-    }
-
-    html[data-theme="minimal"] .scroll-cue {
-      bottom: clamp(88px, 14vh, 150px);
-      color: #687480;
-      font-family: "Manrope", system-ui, sans-serif;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: .14em;
-      text-transform: uppercase;
-      animation: none;
-    }
-
-    html[data-theme="minimal"] .scroll-cue::after { width: 9px; height: 9px; border-width: 0 2px 2px 0; border-color: #489cc1; }
-    html[data-theme="minimal"] main { margin-top: -54vh; }
-    html[data-theme="minimal"] .section { width: min(1120px, calc(100% - 48px)); padding: 120px 0; }
-
-    html[data-theme="minimal"] .about {
-      min-height: 90vh;
-      grid-template-columns: minmax(300px, .88fr) minmax(380px, 1.12fr);
-      gap: clamp(52px, 8vw, 116px);
-    }
-
-    html[data-theme="minimal"] .portrait-wrap {
-      min-height: 540px;
-      padding: 36px 28px 0;
-      border-radius: 40px;
-      background: #e9edf2;
-      box-shadow: -18px -18px 36px rgba(255, 255, 255, .88), 18px 18px 36px rgba(174, 184, 197, .5);
-      transform: translateY(30px);
-      transition: opacity 600ms ease, transform 700ms cubic-bezier(.2, .8, .2, 1);
-    }
-
-    html[data-theme="minimal"] .portrait-wrap::before {
-      left: 22px;
-      right: 22px;
-      top: 50%;
-      bottom: auto;
-      height: 64%;
-      border: 0;
-      border-radius: 28px;
-      background: linear-gradient(145deg, #eef2f6, #e1e6ec);
-      box-shadow: inset -9px -9px 18px rgba(255, 255, 255, .7), inset 9px 9px 18px rgba(174, 184, 197, .35);
-      transform: translateY(-50%);
-    }
-
-    html[data-theme="minimal"] .portrait-wrap::after {
-      content: "DAVID / BUILDER";
-      left: 44px;
-      bottom: calc(18% + 20px);
-      z-index: 2;
-      padding: 9px 13px;
-      border-radius: 9px;
-      color: #31404d;
-      background: rgba(233, 237, 242, .82);
-      box-shadow: 4px 4px 10px rgba(174, 184, 197, .45);
-      font-family: "Manrope", system-ui, sans-serif;
-      font-size: 9px;
-      font-weight: 700;
-      letter-spacing: .12em;
-    }
-
-    html[data-theme="minimal"] .portrait-media {
-      position: absolute;
-      left: 32px;
-      right: 32px;
-      top: 50%;
-      bottom: auto;
-      width: auto;
-      height: calc(64% - 20px);
-      overflow: hidden;
-      border-radius: 22px;
-      align-items: stretch;
-      transform: translateY(-50%);
-    }
-
-    html[data-theme="minimal"] .portrait-media::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      pointer-events: none;
-      border-radius: inherit;
-      box-shadow: inset 8px 8px 16px rgba(111, 124, 139, .26), inset -8px -8px 16px rgba(255, 255, 255, .28);
-    }
-
-    html[data-theme="minimal"] .portrait-pixel { display: none; }
-    html[data-theme="minimal"] .portrait-wrap .portrait-photo {
-      display: block;
-      width: 100%;
-      height: 100%;
-      max-height: none;
-      object-fit: cover;
-      object-position: center 38%;
-      filter: none;
-      image-rendering: auto;
-    }
-    html[data-theme="minimal"] .about-copy { transform: translateY(25px); transition: opacity 600ms ease 100ms, transform 700ms cubic-bezier(.2, .8, .2, 1) 100ms; }
-    html[data-theme="minimal"] .kicker { gap: 12px; }
-    html[data-theme="minimal"] .about .kicker { display: none; }
-
-    html[data-theme="minimal"] .kicker::before {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #21a87d;
-      box-shadow: 0 0 0 5px rgba(33, 168, 125, .1);
-    }
-
-    html[data-theme="minimal"] .about h2,
-    html[data-theme="minimal"] .resources h2 {
-      color: #17202a;
-      font-family: "Manrope", system-ui, sans-serif;
-      font-size: clamp(42px, 5.4vw, 68px);
-      font-weight: 500;
-      line-height: 1.04;
-      letter-spacing: -.055em;
-    }
-
-    html[data-theme="minimal"] .about h2 span { color: #489cc1; }
-    html[data-theme="minimal"] .role {
-      margin: 22px 0 30px;
-      color: #489cc1;
-      font-family: "Manrope", system-ui, sans-serif;
-      font-size: 12px;
-      font-weight: 700;
-      line-height: 1.6;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-    }
-
-    html[data-theme="minimal"] .bio { color: #65717d; font-size: clamp(18px, 1.9vw, 22px); line-height: 1.7; }
-    html[data-theme="minimal"] .bio strong { color: #17202a; font-weight: 600; }
-
-    html[data-theme="minimal"] .status {
-      width: max-content;
-      max-width: 100%;
-      margin-top: 36px;
-      padding: 15px 18px;
-      border-radius: 16px;
-      color: #46525e;
-      background: #e9edf2;
-      box-shadow: inset -4px -4px 9px rgba(255, 255, 255, .8), inset 4px 4px 9px rgba(174, 184, 197, .4);
-      font-family: "Manrope", system-ui, sans-serif;
-      font-size: 11px;
-      font-weight: 600;
-      line-height: 1.4;
-    }
-
-    html[data-theme="minimal"] .status-dot { border-radius: 50%; box-shadow: 0 0 0 5px rgba(33, 168, 125, .1); animation: none; }
-    html[data-theme="minimal"] .resources { padding-top: 170px; padding-bottom: 170px; }
-    html[data-theme="minimal"] .resources-head { margin-bottom: 74px; }
-    html[data-theme="minimal"] .resources h2 span { color: #ff7272; }
-    html[data-theme="minimal"] .resources-intro { color: #65717d; font-size: 17px; line-height: 1.7; }
-    html[data-theme="minimal"] .resource-grid { gap: 30px; }
-
-    html[data-theme="minimal"] .resource-card {
-      min-height: 350px;
-      padding: 32px 30px;
-      border: 0;
-      border-radius: 30px;
-      color: #489cc1;
-      background: #e9edf2;
-      box-shadow: -12px -12px 25px rgba(255, 255, 255, .85), 12px 12px 25px rgba(174, 184, 197, .5);
-      transition: transform 220ms ease, box-shadow 220ms ease;
-    }
-
-    html[data-theme="minimal"] .resource-card:nth-child(2) { color: #ff7272; }
-    html[data-theme="minimal"] .resource-card:nth-child(3) { color: #21a87d; }
-    html[data-theme="minimal"] .resource-card:hover,
-    html[data-theme="minimal"] .resource-card:focus-within { transform: translateY(-6px); box-shadow: -16px -16px 30px rgba(255, 255, 255, .9), 16px 16px 30px rgba(174, 184, 197, .54); }
-
-    html[data-theme="minimal"] .card-number { margin-bottom: 52px; font-family: "Manrope", system-ui, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: .12em; }
-    html[data-theme="minimal"] .card-icon {
-      width: 52px;
-      height: 52px;
-      margin-bottom: 30px;
-      padding: 13px;
-      border-radius: 16px;
-      background: #e9edf2;
-      box-shadow: inset -4px -4px 8px rgba(255, 255, 255, .86), inset 4px 4px 8px rgba(174, 184, 197, .4);
-      image-rendering: auto;
-    }
-
-    html[data-theme="minimal"] .resource-card h3 { color: #17202a; font-family: "Manrope", system-ui, sans-serif; font-size: 22px; font-weight: 600; line-height: 1.3; letter-spacing: -.02em; text-transform: none; }
-    html[data-theme="minimal"] .resource-card p { color: #65717d; font-size: 15px; line-height: 1.65; }
-
-    html[data-theme="minimal"] .coming-soon {
-      top: 26px;
-      right: 26px;
-      width: auto;
-      padding: 8px 11px;
-      border-radius: 10px;
-      color: currentColor;
-      background: #e9edf2;
-      box-shadow: inset -3px -3px 7px rgba(255, 255, 255, .86), inset 3px 3px 7px rgba(174, 184, 197, .4);
-      font-family: "Manrope", system-ui, sans-serif;
-      font-size: 8px;
-      font-weight: 700;
-      line-height: 1.2;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      transform: none;
-    }
-
-    html[data-theme="minimal"] footer { border-top: 1px solid rgba(100, 113, 126, .12); color: #74808c; font-family: "Manrope", system-ui, sans-serif; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
-
-    @media (max-width: 860px) {
-      html[data-theme="minimal"] .intro { height: 150vh; }
-      html[data-theme="minimal"] main { margin-top: -42vh; }
-      html[data-theme="minimal"] .about { grid-template-columns: 1fr; }
-      html[data-theme="minimal"] .portrait-wrap { min-height: 500px; order: 2; }
-      html[data-theme="minimal"] .about-copy { order: 1; }
-      html[data-theme="minimal"] .resources-head { grid-template-columns: 1fr; }
-      html[data-theme="minimal"] .resource-grid { grid-template-columns: 1fr; }
-      html[data-theme="minimal"] .resource-card { min-height: 290px; }
-    }
-
-    @media (max-width: 560px) {
-      .mode-switch { top: 14px; right: 14px; width: 168px; min-height: 46px; }
-      html[data-theme="minimal"] .mode-switch { width: 184px; min-height: 49px; }
-      html[data-theme="minimal"] .intro-copy { width: calc(100% - 30px); }
-      html[data-theme="minimal"] .intro h1 { font-size: clamp(34px, 11vw, 52px); }
-      html[data-theme="minimal"] .intro h1 .ai { border-radius: 24px; font-size: clamp(82px, 31vw, 132px); }
-      html[data-theme="minimal"] .section { width: calc(100% - 30px); padding-top: 90px; padding-bottom: 90px; }
-      html[data-theme="minimal"] .portrait-wrap { min-height: 410px; padding-inline: 12px; border-radius: 30px; }
-      html[data-theme="minimal"] .about h2,
-      html[data-theme="minimal"] .resources h2 { font-size: clamp(38px, 13vw, 54px); }
-      html[data-theme="minimal"] .bio { font-size: 17px; }
-      html[data-theme="minimal"] .status { width: 100%; }
-      html[data-theme="minimal"] .resource-card { padding: 28px 24px; }
-    }
-  .resource-card-link { display: block; color: inherit; text-decoration: none; }
-  .resource-card-link .card-action { margin-top: 28px; color: currentColor; font-weight: 700; }
-  .resource-card-link:focus-visible { outline: 4px solid var(--yellow); outline-offset: 7px; }
-  html[data-theme="minimal"] .resource-card-link:focus-visible { outline: 3px solid #489cc1; }
-  </style>
+  <script type="module" src="world/main.js"></script>
 </head>
 <body>
-  <a class="skip-link" href="#about">Skip intro</a>
-  <button class="mode-switch" type="button" aria-label="Switch to 8-bit mode" aria-pressed="true">
-    <span class="mode-option">Minimal</span>
-    <span class="mode-option">8-bit</span>
-  </button>
-  <div class="pixel-cursor" aria-hidden="true"></div>
-  <div class="world-grid" aria-hidden="true"></div>
+  <a class="skip-link" href="#about">Skip to content</a>
 
-  <header class="intro" id="intro">
-    <div class="intro-sticky">
-      <canvas id="particle-field" aria-hidden="true"></canvas>
-      <div class="intro-copy">
-        <p class="eyebrow">A practical guide from one curious human</p>
-        <h1>
-          <span class="ai">AI</span>
-          can feel overwhelming sometimes.
-        </h1>
-      </div>
-      <div class="scroll-cue" aria-hidden="true">Scroll to simplify</div>
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div class="veil" aria-hidden="true"></div>
+
+  <div class="loader" role="status" aria-live="polite">
+    <div class="loader-box">
+      <p class="loader-title">Tuning in</p>
+      <div class="loader-bar"><span></span></div>
+      <p class="loader-note">Warming up the old screens…</p>
     </div>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="David Demos, back to the island">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>David Demos</span>
+    </a>
+    <a class="classic-link" href="classic.html">Classic site</a>
   </header>
 
-  <main>
-    <section class="section about" id="about" aria-labelledby="about-title">
-      <div class="portrait-wrap">
-        <div class="portrait-media">
-          <img class="portrait-pixel" src="assets/david-pixel-friendly.png" alt="Friendly pixel-art portrait of David smiling and lifting his cap" width="320" height="320">
-          <img class="portrait-photo" src="assets/David-bg.png" alt="Portrait of David" width="5472" height="3648">
-        </div>
-      </div>
+  <section class="intro" aria-labelledby="intro-title">
+    <p class="eyebrow">A practical guide from one curious human</p>
+    <h1 id="intro-title"><span class="ai">AI</span> can feel overwhelming sometimes.</h1>
+    <p class="lede">So I put the useful parts on one small plot of land. Pick a village and its old screen will switch on.</p>
+    <p class="hint" aria-hidden="true"><span class="hint-drag">Drag to look around</span><span class="hint-tap">Tap a village</span></p>
+  </section>
 
-      <div class="about-copy">
-        <p class="kicker">Character unlocked</p>
-        <h2 id="about-title">Hi, my name is <span>David.</span></h2>
-        <p class="role">AI enthusiast · builder · explainer</p>
-        <p class="bio">
-          I’m not here to give you another pile of strategies or AI-industry buzzwords.
-          I’m here to <strong>show you what I’ve built</strong>, share what has worked for me,
-          and explain it as simply as I can.
-        </p>
-        <div class="status"><span class="status-dot" aria-hidden="true"></span> Currently building something useful</div>
+  <div class="labels" aria-hidden="true"></div>
+
+  <nav class="dock" aria-label="Villages">
+    <button type="button" data-go="about"><span class="dock-n">01</span><span class="dock-t">About</span><span class="dock-d">Old television</span></button>
+    <button type="button" data-go="demos"><span class="dock-n">02</span><span class="dock-t">Demos</span><span class="dock-d">Arcade cabinet</span></button>
+    <button type="button" data-go="articles"><span class="dock-n">03</span><span class="dock-t">Articles</span><span class="dock-d">Beige computer</span></button>
+    <button type="button" data-go="tools"><span class="dock-n">04</span><span class="dock-t">Tools</span><span class="dock-d">Pocket calculator</span></button>
+  </nav>
+
+  <main class="screens">
+    <!-- 01 · About · television -->
+    <section class="screen" id="about" data-device="tv" aria-labelledby="about-title" tabindex="-1">
+      <div class="screen-inner">
+        <div class="screen-scroll">
+          <div class="tv-osd" aria-hidden="true">CH 01</div>
+          <div class="tv-layout">
+            <figure class="tv-portrait">
+              <img src="assets/david-pixel-friendly.png" alt="Friendly pixel-art portrait of David smiling and lifting his cap" width="320" height="320">
+            </figure>
+            <div class="tv-copy">
+              <p class="kicker">Now showing</p>
+              <h2 id="about-title">Hi, my name is <span>David.</span></h2>
+              <p class="role">AI enthusiast · builder · explainer</p>
+              <p class="bio">I’m not here to give you another pile of strategies or AI-industry buzzwords. I’m here to <strong>show you what I’ve built</strong>, share what has worked for me, and explain it as simply as I can.</p>
+              <p class="status"><span class="status-dot" aria-hidden="true"></span>Currently building something useful</p>
+            </div>
+          </div>
+          <div class="tv-guide" aria-label="Other channels">
+            <button type="button" data-go="demos"><b>CH 02</b> Demos <i>Seven prototypes to try</i></button>
+            <button type="button" data-go="articles"><b>CH 03</b> Articles <i>Coming soon</i></button>
+            <button type="button" data-go="tools"><b>CH 04</b> Tools <i>Coming soon</i></button>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="section resources" id="resources" aria-labelledby="resources-title">
-      <div class="resources-head">
-        <div>
-          <p class="kicker">Choose your path</p>
-          <h2 id="resources-title">Explore my <span>resources.</span></h2>
+    <!-- 02 · Demos · arcade cabinet -->
+    <section class="screen" id="demos" data-device="arcade" aria-labelledby="demos-title" tabindex="-1">
+      <div class="screen-inner">
+        <div class="screen-scroll">
+          <header class="arc-head">
+            <p class="arc-score"><span>1UP</span><span>7 demos · 6 live</span><span>Hi-score: useful</span></p>
+            <h2 id="demos-title">Select a demo</h2>
+            <p class="arc-sub">Small, practical experiments for understanding where AI helps, how it behaves, and what it takes to make it useful.</p>
+          </header>
+          <ol class="arc-list">
+            <li>
+              <a class="arc-card" href="https://stayalittle.daviddemos.com">
+                <span class="arc-num">01</span>
+                <span class="arc-body"><span class="arc-product">Stay a little</span><strong>Apartment Booking</strong>
+                  <span class="arc-desc">A friends-only way to see when David’s and Sophie’s apartments are free, request dates, and wait for approval from both hosts.</span>
+                  <span class="arc-note">Friends code required.</span></span>
+                <span class="arc-status is-live">Live</span>
+              </a>
+            </li>
+            <li>
+              <a class="arc-card" href="https://co-pilot-ai.daviddemos.com">
+                <span class="arc-num">02</span>
+                <span class="arc-body"><span class="arc-product">Claims Copilot</span><strong>IF Insurance</strong>
+                  <span class="arc-desc">An AI-assisted claims workspace that reviews synthetic phone-damage cases, finds evidence gaps, drafts follow-up, and keeps decisions with the handler.</span></span>
+                <span class="arc-status is-live">Live</span>
+              </a>
+            </li>
+            <li>
+              <a class="arc-card" href="https://writer.daviddemos.com">
+                <span class="arc-num">03</span>
+                <span class="arc-body"><span class="arc-product">Storia</span><strong>Writer MVP</strong>
+                  <span class="arc-desc">An AI writing workspace for developing ideas, generating drafts, and revising text with focused voice and review agents.</span>
+                  <span class="arc-note">Access code required.</span></span>
+                <span class="arc-status is-live">Live</span>
+              </a>
+            </li>
+            <li>
+              <div class="arc-card is-pending">
+                <span class="arc-num">04</span>
+                <span class="arc-body"><span class="arc-product">Generative engine visibility</span><strong>Dora the GEO Explorer</strong>
+                  <span class="arc-desc">A dashboard for exploring how brands appear in AI-generated answers, including visibility, sentiment, placement, competitors, and cited sources.</span>
+                  <span class="arc-note">Public link coming soon.</span></span>
+                <span class="arc-status">Domain pending</span>
+              </div>
+            </li>
+            <li>
+              <a class="arc-card" href="https://glossary.daviddemos.com">
+                <span class="arc-num">05</span>
+                <span class="arc-body"><span class="arc-product">Stellar</span><strong>AI Glossary</strong>
+                  <span class="arc-desc">A searchable English and Swedish AI glossary where workshop participants can choose terms and create a practical A4 handout.</span></span>
+                <span class="arc-status is-live">Live</span>
+              </a>
+            </li>
+            <li>
+              <a class="arc-card" href="https://campus.daviddemos.com">
+                <span class="arc-num">06</span>
+                <span class="arc-body"><span class="arc-product">Stellar Capacity × Karolinska Institutet</span><strong>AI Agent Campus</strong>
+                  <span class="arc-desc">An interactive 3D vision of a campus where personal AI agents meet, collaborate across roles, and keep people in control of the next step.</span>
+                  <span class="arc-note">Demo is in Swedish.</span></span>
+                <span class="arc-status is-live">Live</span>
+              </a>
+            </li>
+            <li>
+              <a class="arc-card" href="https://capacity.daviddemos.com">
+                <span class="arc-num">07</span>
+                <span class="arc-body"><span class="arc-product">Capacity</span><strong>Time Tracker</strong>
+                  <span class="arc-desc">A weekly board that shows how full each day is against an 8-hour day, spreads hours across days as you drag work, syncs to Notion, and lets Claude plan the week.</span>
+                  <span class="arc-note">Password required.</span></span>
+                <span class="arc-status is-live">Live</span>
+              </a>
+            </li>
+          </ol>
+          <p class="arc-foot">Six demos are live today. Dora is collected here too, and its card will become clickable as soon as a stable public front-end domain is connected.</p>
         </div>
-        <p class="resources-intro">Real experiments, honest notes, and practical things you can try. Explore a live prototype below.</p>
       </div>
+    </section>
 
-      <div class="resource-grid">
-        <a class="resource-card resource-card-link" href="demos.html">
-          <span class="coming-soon">Explore all</span>
-          <span class="card-number">01 / 03</span>
-          <svg class="card-icon" viewBox="0 0 16 16" aria-hidden="true">
-            <path fill="currentColor" d="M1 2h14v10H9v2H7v-2H1V2zm2 2v6h10V4H3zm2 1h2v2H5V5zm4 0h2v2H9V5zM5 8h6v1H5V8z"/>
-          </svg>
-          <h3>Demos</h3>
-          <p>Five practical prototypes covering claims, writing, search visibility, shared apartments, and AI learning.</p>
-          <p class="card-action">Browse the demos →</p>
-        </a>
+    <!-- 03 · Articles · beige computer -->
+    <section class="screen" id="articles" data-device="computer" aria-labelledby="articles-title" tabindex="-1">
+      <div class="screen-inner">
+        <div class="screen-scroll">
+          <p class="term-line term-dim">ISLAND TERMINAL 0.1 — 640K OK</p>
+          <p class="term-line"><span class="term-prompt">A:\&gt;</span> cd articles</p>
+          <h2 id="articles-title" class="term-title">Articles</h2>
+          <p class="term-line">Short, clear explanations of what I learned, including the parts that didn’t work.</p>
+          <p class="term-line"><span class="term-prompt">A:\ARTICLES&gt;</span> dir</p>
+          <pre class="term-dir" aria-hidden="true"> Volume in drive A is NOTES
+ Directory of A:\ARTICLES
 
-        <article class="resource-card">
-          <span class="coming-soon">Coming soon</span>
-          <span class="card-number">02 / 03</span>
-          <svg class="card-icon" viewBox="0 0 16 16" aria-hidden="true">
-            <path fill="currentColor" d="M3 1h8l2 2v12H3V1zm2 2v10h6V5H9V3H5zm1 4h4v1H6V7zm0 2h4v1H6V9zm0 2h3v1H6v-1z"/>
-          </svg>
-          <h3>Articles</h3>
-          <p>Short, clear explanations of what I learned, including the parts that didn’t work.</p>
-        </article>
+ .            &lt;DIR&gt;
+ ..           &lt;DIR&gt;
+        0 file(s)</pre>
+          <p class="term-line term-badge">Coming soon</p>
+          <p class="term-line term-dim">Nothing published yet. The first articles are being written.</p>
+          <p class="term-line"><span class="term-prompt">A:\ARTICLES&gt;</span> <span class="term-cursor" aria-hidden="true"></span></p>
+          <p class="term-line term-links">
+            <button type="button" data-go="demos">[F2] Try the demos instead</button>
+            <button type="button" data-go="about">[F1] Who is David?</button>
+          </p>
+        </div>
+      </div>
+    </section>
 
-        <article class="resource-card">
-          <span class="coming-soon">Coming soon</span>
-          <span class="card-number">03 / 03</span>
-          <svg class="card-icon" viewBox="0 0 16 16" aria-hidden="true">
-            <path fill="currentColor" d="M6 1h4v2h2v2h2v4h-2v2h-2v4H6v-4H4V9H2V5h2V3h2V1zm1 2v2H5v4h2v4h2V9h2V5H9V3H7z"/>
+    <!-- 04 · Tools · pocket calculator -->
+    <section class="screen" id="tools" data-device="calculator" aria-labelledby="tools-title" tabindex="-1">
+      <div class="screen-inner">
+        <div class="screen-scroll">
+          <p class="lcd-status" aria-hidden="true"><span>RAD</span><span>FLOAT</span><span>TOOLS</span><span class="lcd-batt">▮▮▮</span></p>
+          <h2 id="tools-title" class="lcd-title">Tools</h2>
+          <p class="lcd-text">Templates, prompts, and small utilities you can pick up and use in your own work.</p>
+          <svg class="lcd-graph" viewBox="0 0 240 72" role="img" aria-label="Decorative graph of a steadily rising curve">
+            <path d="M4 36H236M20 4V68" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 3"/>
+            <path d="M4 62 C40 60 52 40 76 42 S112 58 136 34 S176 26 196 16 S224 10 236 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/>
           </svg>
-          <h3>Tools</h3>
-          <p>Templates, prompts, and small utilities you can pick up and use in your own work.</p>
-        </article>
+          <p class="lcd-badge">Coming soon</p>
+          <p class="lcd-text lcd-small">Nothing to download yet. The first tools are still on the workbench.</p>
+          <p class="lcd-links">
+            <button type="button" data-go="demos">2 ▸ Demos</button>
+            <button type="button" data-go="about">1 ▸ About</button>
+          </p>
+        </div>
       </div>
     </section>
   </main>
 
-  <footer>Built by David · One useful experiment at a time</footer>
+  <nav class="deck" aria-label="Screen controls" hidden>
+    <button type="button" class="deck-exit" data-exit aria-label="Back to the island"><span class="deck-key">Esc</span><span class="deck-label">Island</span></button>
+    <button type="button" class="deck-step" data-step="-1" aria-label="Previous village"><span aria-hidden="true">◀</span></button>
+    <div class="deck-channels" role="group" aria-label="Switch village">
+      <button type="button" data-go="about"><span class="deck-key">1</span><span class="deck-label">About</span></button>
+      <button type="button" data-go="demos"><span class="deck-key">2</span><span class="deck-label">Demos</span></button>
+      <button type="button" data-go="articles"><span class="deck-key">3</span><span class="deck-label">Articles</span></button>
+      <button type="button" data-go="tools"><span class="deck-key">4</span><span class="deck-label">Tools</span></button>
+    </div>
+    <button type="button" class="deck-step" data-step="1" aria-label="Next village"><span aria-hidden="true">▶</span></button>
+  </nav>
 
-  <script>
-    (() => {
-      const canvas = document.getElementById("particle-field");
-      const context = canvas.getContext("2d");
-      const intro = document.getElementById("intro");
-      const introCopy = document.querySelector(".intro-copy");
-      const scrollCue = document.querySelector(".scroll-cue");
-      const cursor = document.querySelector(".pixel-cursor");
-      const worldGrid = document.querySelector(".world-grid");
-      const about = document.querySelector(".about");
-      const modeSwitch = document.querySelector(".mode-switch");
-      const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const coarsePointer = matchMedia("(pointer: coarse)").matches;
-      const colors = ["#56e5ff", "#69f0ae", "#ffd166", "#ff6b6b", "#a98bff", "#fff4d6"];
-      let width = 0;
-      let height = 0;
-      let pixelRatio = 1;
-      let particles = [];
-      let scrollProgress = 0;
-      let startTime = performance.now();
+  <footer class="site-foot">Built by David · One useful experiment at a time · <a href="demos.html">Plain demo list</a></footer>
 
-      function isMinimalMode() {
-        return document.documentElement.dataset.theme === "minimal";
-      }
-
-      function updateModeControl() {
-        const minimal = isMinimalMode();
-        modeSwitch.setAttribute("aria-pressed", String(minimal));
-        modeSwitch.setAttribute("aria-label", minimal ? "Switch to 8-bit mode" : "Switch to minimalist mode");
-      }
-
-      function setMode(mode) {
-        if (mode === "minimal") document.documentElement.dataset.theme = "minimal";
-        else delete document.documentElement.dataset.theme;
-        try { localStorage.setItem("david-site-mode", mode); } catch (error) {}
-        updateModeControl();
-        createParticles();
-      }
-
-      const random = (min, max) => min + Math.random() * (max - min);
-
-      function createParticles() {
-        const count = width < 600 ? 240 : 480;
-        const radius = Math.min(width, height) * .24;
-        particles = Array.from({ length: count }, (_, index) => {
-          const angle = (index / count) * Math.PI * 2 + random(-.12, .12);
-          const distance = radius * random(.56, 1.55);
-          return {
-            angle,
-            distance,
-            speed: random(.08, .28) * (Math.random() > .5 ? 1 : -1),
-            size: Math.random() > .86 ? 7 : Math.random() > .5 ? 5 : 3,
-            wobble: random(8, 38),
-            phase: random(0, Math.PI * 2),
-            scatterX: random(-width * .8, width * .8),
-            scatterY: random(-height * .7, height * .7),
-            color: colors[index % colors.length],
-            delay: random(0, .25),
-          };
-        });
-      }
-
-      function resize() {
-        pixelRatio = Math.min(devicePixelRatio || 1, 2);
-        width = document.documentElement.clientWidth;
-        height = innerHeight;
-        canvas.width = width * pixelRatio;
-        canvas.height = height * pixelRatio;
-        canvas.style.width = `${width}px`;
-        canvas.style.height = `${height}px`;
-        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-        context.imageSmoothingEnabled = false;
-        createParticles();
-      }
-
-      function easeOutCubic(value) {
-        return 1 - Math.pow(1 - value, 3);
-      }
-
-      function draw(now) {
-        context.clearRect(0, 0, width, height);
-        const seconds = (now - startTime) / 1000;
-        const centerX = width / 2;
-        const centerY = height * .58;
-        const dissolve = easeOutCubic(scrollProgress);
-
-        for (const particle of particles) {
-          const local = Math.max(0, Math.min(1, (scrollProgress - particle.delay) / (1 - particle.delay)));
-          const angle = particle.angle + seconds * particle.speed;
-          const pulse = Math.sin(seconds * 1.5 + particle.phase) * particle.wobble;
-          const orbitX = centerX + Math.cos(angle) * (particle.distance + pulse);
-          const orbitY = centerY + Math.sin(angle) * (particle.distance * .62 + pulse * .35);
-          const x = orbitX + particle.scatterX * easeOutCubic(local);
-          const y = orbitY + particle.scatterY * easeOutCubic(local);
-          const alpha = Math.max(0, 1 - local * 1.12);
-          const size = Math.max(1, particle.size * (1 - dissolve * .36));
-
-          context.globalAlpha = alpha;
-          context.fillStyle = particle.color;
-          if (isMinimalMode()) {
-            context.beginPath();
-            context.arc(x, y, size * .62, 0, Math.PI * 2);
-            context.fill();
-          } else {
-            context.fillRect(Math.round(x / 2) * 2, Math.round(y / 2) * 2, size, size);
-          }
-          if (!isMinimalMode() && particle.size > 5 && alpha > .25) {
-            context.fillRect(Math.round(x / 2) * 2 + size, Math.round(y / 2) * 2, 2, 2);
-          }
-        }
-
-        context.globalAlpha = 1;
-        if (!reduceMotion || scrollProgress < .98) requestAnimationFrame(draw);
-      }
-
-      function updateScroll() {
-        const travel = Math.max(1, intro.offsetHeight - innerHeight);
-        scrollProgress = Math.max(0, Math.min(1, scrollY / travel));
-        const fade = Math.max(0, 1 - scrollProgress);
-        introCopy.style.opacity = fade;
-        introCopy.style.filter = `blur(${Math.round(scrollProgress * 6)}px)`;
-        introCopy.style.transform = `translateY(${scrollProgress * -48 - innerHeight * .02}px) scale(${1 - scrollProgress * .08})`;
-        const cueFade = Math.max(0, Math.min(1, 1 - (scrollProgress - .2) / .16));
-        scrollCue.style.opacity = cueFade;
-        worldGrid.style.setProperty("--grid-offset", `${reduceMotion ? 0 : scrollY * -.12}px`);
-        worldGrid.style.opacity = Math.min(.16, .035 + scrollY / innerHeight * .055);
-        if (scrollProgress >= .4) about.classList.add("is-visible");
-      }
-
-      const revealObserver = new IntersectionObserver((entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) entry.target.classList.add("is-visible");
-        }
-      }, { threshold: .12 });
-
-      revealObserver.observe(about);
-
-      modeSwitch.addEventListener("click", () => {
-        setMode(isMinimalMode() ? "8bit" : "minimal");
-      });
-
-      if (!coarsePointer) {
-        addEventListener("pointermove", (event) => {
-          cursor.style.transform = `translate(${event.clientX + 2}px, ${event.clientY + 2}px)`;
-        });
-        document.querySelectorAll("a, button, .resource-card").forEach((element) => {
-          element.addEventListener("pointerenter", () => cursor.classList.add("is-active"));
-          element.addEventListener("pointerleave", () => cursor.classList.remove("is-active"));
-        });
-      }
-
-      addEventListener("resize", resize, { passive: true });
-      addEventListener("scroll", updateScroll, { passive: true });
-      resize();
-      updateModeControl();
-      updateScroll();
-      requestAnimationFrame(draw);
-    })();
-  </script>
+  <noscript>
+    <style>.loader, .dock, .deck, #world, .hint { display: none !important; }</style>
+  </noscript>
 </body>
 </html>
