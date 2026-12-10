@@ -36,6 +36,6 @@ sed -i -E \
   -e "s#(world\.glb|sky\.webp|env\.hdr)\"#\\1?v=$stamp\"#g" \
   -e "s#(assets/world/\\$\{name\})\`#\\1?v=$stamp\`#" \
   "$deploy_root/world/scene.js"
-sed -i -E "s#(poster\.jpg|scratches\.svg|wear\.svg)\"#\\1?v=$stamp\"#g" "$deploy_root/world/world.css"
+sed -i -E "s#(poster\.jpg|scratches\.svg|wear\.svg|static\.svg)\"#\\1?v=$stamp\"#g" "$deploy_root/world/world.css"
 
 printf 'Published to %s\n' "$deploy_root"

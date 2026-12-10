@@ -117,6 +117,27 @@ body::before {
     radial-gradient(ellipse at 50% 50%, transparent 56%, rgba(0, 0, 0, .44) 100%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), inset 0 .12em .5em rgba(255, 255, 255, .1), inset 0 0 2.4em rgba(0, 0, 0, .55);
 }
+/* a little picture noise: a speckle tile that jumps about, and a slow bright band rolling down */
+.screen-glass { overflow: hidden; }
+.screen-glass::before {
+  content: ""; position: absolute; inset: -120px; opacity: .14;
+  background: url("static.svg") 0 0 / 240px 240px;
+  animation: static-jump .5s steps(1) infinite;
+}
+.screen-glass::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 34%; opacity: .5;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .055) 45%, rgba(255, 255, 255, .02) 60%, rgba(255, 255, 255, 0));
+  transform: translateY(-110%); animation: static-roll 7s linear infinite;
+}
+.screen[data-device="calculator"] .screen-glass::before { opacity: .05; animation-duration: 1.4s; }   /* an LCD only shimmers */
+.screen[data-device="calculator"] .screen-glass::after { display: none; }
+.screen[data-device="arcade"] .screen-glass::before { opacity: .11; }
+@keyframes static-jump {
+  0% { transform: translate(0, 0); } 12% { transform: translate(-63px, 41px); } 25% { transform: translate(37px, -88px); }
+  37% { transform: translate(-101px, -19px); } 50% { transform: translate(84px, 67px); } 62% { transform: translate(-22px, 103px); }
+  75% { transform: translate(59px, -47px); } 87% { transform: translate(-90px, 76px); }
+}
+@keyframes static-roll { to { transform: translateY(400%); } }
 .screen[data-device="calculator"] .screen-glass {
   background:
     url("scratches.svg") calc(50% + var(--gx, 0px)) calc(50% + var(--gy, 0px)) / 106% 106% no-repeat,
@@ -429,6 +450,7 @@ html.has-world body::before { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
   .has-world .screen { transition: none !important; }
+  .screen-glass::before, .screen-glass::after { animation: none !important; }
 }
 
 /* static (no WebGL) page uses normal document flow for the cards */

@@ -87,7 +87,7 @@ async function boot() {
   world.setLayout(layoutFor);
   const setIntroShift = () => {
     const wide = window.innerWidth >= 900;
-    world.setIntroShift(0, wide ? 0.055 : 0.07); // the island sits in the middle; the text fits around it
+    world.setIntroShift(0, wide ? 0.085 : 0.09); // the island sits in the middle; the text fits around it
   };
   setIntroShift();
 

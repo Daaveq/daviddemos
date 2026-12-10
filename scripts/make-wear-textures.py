@@ -1,4 +1,4 @@
-"""Generate the scratched-glass and worn-plastic overlays used on the screens.
+"""Generate the scratched-glass, worn-plastic and static overlays used on the screens.
 
     python3 scripts/make-wear-textures.py
 
@@ -73,6 +73,19 @@ def wear():
     open('world/wear.svg', 'w').write("".join(out))
 
 
+def static():
+    """A tile of white and black speckle. The page jumps it around to look like screen static."""
+    S = 240
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{S}" height="{S}" viewBox="0 0 {S} {S}">']
+    for name, seed, rgb in (("w", 7, "1"), ("k", 19, "0")):
+        out.append(f'<filter id="{name}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.15" '
+                   f'numOctaves="1" seed="{seed}" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 {rgb}  0 0 0 0 {rgb}  0 0 0 0 {rgb}  0 0 0 2.6 -1.25"/></filter>')
+        out.append(f'<rect width="{S}" height="{S}" filter="url(#{name})"/>')
+    out.append('</svg>')
+    open('world/static.svg', 'w').write("".join(out))
+
+
 glass()
 wear()
-print("wrote world/scratches.svg and world/wear.svg")
+static()
+print("wrote world/scratches.svg, world/wear.svg and world/static.svg")

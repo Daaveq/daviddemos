@@ -360,6 +360,12 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
       const s = screens[id];
       s.ctx.setTransform(1, 0, 0, 1, 0, 0);
       drawScreen(id, s.ctx, s.cv.width, s.cv.height, t);
+      if (id !== "tools") {   // picture noise; the LCD stays clean
+        for (let i = 0; i < 260; i++) {
+          s.ctx.fillStyle = i % 2 ? "rgba(255,255,255,.16)" : "rgba(0,0,0,.2)";
+          s.ctx.fillRect(Math.random() * s.cv.width, Math.random() * s.cv.height, 2, 2);
+        }
+      }
       s.tex.needsUpdate = true;
     }
   };
