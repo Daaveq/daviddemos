@@ -5,7 +5,8 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/python3 -m http.server 4181 --bind 127.0.0.1 --directory %h/David-Demos/.production
+# Installed copy of ops/static-origin.py (kept outside the repo so a branch switch cannot break the live site)
+ExecStart=/usr/bin/python3 %h/.local/share/david-demos/static-origin.py 4181 %h/David-Demos/.production
 Restart=always
 RestartSec=2
 

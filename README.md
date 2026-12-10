@@ -75,7 +75,7 @@ npm run publish:production
 systemctl --user restart david-demos-origin.service
 ```
 
-`classic.html` is deliberately not published. `DEPLOY_ROOT=/some/folder bash scripts/publish-production.sh` writes the same files elsewhere, which is how temporary previews are made. The script stamps script, style and asset references with the publish time because the CDN caches them for hours. The service definitions live in `ops/`. Install them in
+`classic.html` is deliberately not published. `DEPLOY_ROOT=/some/folder bash scripts/publish-production.sh` writes the same files elsewhere, which is how temporary previews are made. The script stamps script, style and asset references with the publish time because the CDN caches them for hours. The origin is `ops/static-origin.py`: Python's file server plus `Cache-Control: no-cache` on pages, so browsers check for a new version instead of reusing an old homepage for days. The service runs an installed copy at `~/.local/share/david-demos/static-origin.py` (so switching branches cannot break the live site); after editing the script, reinstall it with `install -D -m 0755 ops/static-origin.py ~/.local/share/david-demos/static-origin.py` and restart the service. The service definitions live in `ops/`. Install them in
 `~/.config/systemd/user/`, reload the user service manager, and enable both
 services when provisioning a new host.
 
