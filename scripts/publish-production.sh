@@ -13,7 +13,7 @@ deploy_root="${DEPLOY_ROOT:-$repo_root/.production}"
 install -d -m 0755 "$deploy_root/assets/world/lm" "$deploy_root/world"
 install -m 0644 "$repo_root/index.html" "$deploy_root/index.html"
 install -m 0644 "$repo_root/demos.html" "$deploy_root/demos.html"
-install -m 0644 "$repo_root/assets/david-pixel-friendly.png" "$deploy_root/assets/david-pixel-friendly.png"
+install -m 0644 "$repo_root/assets/david-pixel-peace.webp" "$deploy_root/assets/david-pixel-peace.webp"
 
 # the 3D world: page modules, Blender-built assets, vendored three.js
 install -m 0644 -t "$deploy_root/world" "$repo_root"/world/*.js "$repo_root"/world/*.css "$repo_root"/world/*.svg

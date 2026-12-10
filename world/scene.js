@@ -538,7 +538,7 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
     const half = THREE.MathUtils.degToRad(FOV / 2);
     const hHalf = Math.atan(Math.tan(half) * aspect);
     const fitW = (aspect < 1 ? 23.5 : 36) / Math.tan(hHalf);
-    return Math.max(82, fitW * 1.06) * orbit.zoom;
+    return Math.max(74, fitW) * orbit.zoom;
   }
 
   function orbitPose(out) {

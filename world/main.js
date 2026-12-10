@@ -87,7 +87,7 @@ async function boot() {
   world.setLayout(layoutFor);
   const setIntroShift = () => {
     const wide = window.innerWidth >= 900;
-    world.setIntroShift(0, wide ? 0.085 : 0.07); // the island sits in the middle; the text fits around it
+    world.setIntroShift(0, wide ? 0.055 : 0.07); // the island sits in the middle; the text fits around it
   };
   setIntroShift();
 
@@ -110,6 +110,7 @@ async function boot() {
   // ---- navigation state ----
   let current = null;   // village we are at or heading to
   let shown = null;     // village whose HTML screen is switched on
+  let leaving = null;   // village whose screen is still switching off
   let token = 0;
 
   function sizeScreen(id) {
@@ -124,12 +125,23 @@ async function boot() {
     }
   }
 
+  // pin a screen's HTML onto the four corners of its 3D glass
+  function glue(id) {
+    if (!id) return;
+    const el = sections[id];
+    if (el.classList.contains("is-immersive")) return;
+    const L = layoutFor(id);
+    el.style.transform = quadMatrix(Math.round(L.w), Math.round(L.h), world.screenCorners(id));
+  }
+
   function switchOn(id) {
     if (shown === id) return;
     switchOff();
     shown = id;
+    if (leaving === id) leaving = null;
     world.setDimmed(id);
     sizeScreen(id);
+    glue(id);   // before it becomes visible, so it never flashes where it stood last time
     const el = sections[id];
     el.classList.remove("is-off");
     el.classList.add("is-on");
@@ -141,7 +153,13 @@ async function boot() {
     const el = sections[shown];
     el.classList.remove("is-on");
     el.classList.add("is-off");
-    setTimeout(() => el.classList.remove("is-off"), 260);
+    // while it switches off it must stay on its machine, even as the camera leaves
+    const id = shown;
+    leaving = id;
+    setTimeout(() => {
+      el.classList.remove("is-off");
+      if (leaving === id) leaving = null;
+    }, 260);
     shown = null;
     world.setDimmed(null);
   }
@@ -255,11 +273,10 @@ async function boot() {
         el.style.setProperty("--gx", `${glass.x.toFixed(2)}px`);
         el.style.setProperty("--gy", `${glass.y.toFixed(2)}px`);
       }
-      if (!el.classList.contains("is-immersive")) {
-        const L = layoutFor(shown);
-        el.style.transform = quadMatrix(Math.round(L.w), Math.round(L.h), world.screenCorners(shown));
-      }
     }
+    // glue the open screen, and one that is still switching off, to their 3D glass
+    glue(shown);
+    if (leaving !== shown) glue(leaving);
   });
 
   // ---- go ----
