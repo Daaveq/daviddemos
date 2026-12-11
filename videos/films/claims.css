@@ -1,0 +1,360 @@
+/* Claims Copilot: a recreation of the split claims workspace (handler view + agent workspace). */
+.film-claims { --ui: "Inter", sans-serif; --canvas: #f2f3f1; --soft: #f7f8f6; --c-ink: #18201d; --muted: #66706b; --line: #d8ddda; --red: #b51f35; --green: #21714e; --green-soft: #eaf4ee; --blue: #2e678e; --danger: #a32b3d; --dk: #111614; --dk2: #181f1c; --dk3: #222b27; --dk-line: #34413c; --dk-text: #edf2ef; --dk-muted: #9ba8a2; --mint: #9bd1b5; }
+.film-claims .gridlines { opacity: .28; }
+.film-claims .blob { opacity: .34; }
+.film-claims svg { display: block; flex: none; }
+
+/* ---------- Intro ---------- */
+.film-claims .intro .kicker { margin-bottom: 26px; }
+.film-claims .intro .headline { font-size: 82px; }
+.film-claims .tiles { display: grid; grid-template-columns: repeat(4, 300px); gap: 14px; margin-top: 54px; }
+.film-claims .tile { display: flex; align-items: center; gap: 14px; height: 70px; padding: 0 16px; border-radius: 12px; background: #f6f8f6; color: var(--c-ink); text-align: left; box-shadow: inset 5px 0 var(--red); font-family: var(--ui); }
+.film-claims .tile > i { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #dfe5e1; }
+.film-claims .tile div { flex: 1; }
+.film-claims .tile b { display: block; font-size: 19px; font-weight: 650; }
+.film-claims .tile u { display: block; width: 72%; height: 7px; margin-top: 8px; border-radius: 4px; background: #d6dcd8; }
+.film-claims .tile em { padding: 4px 9px; border-radius: 5px; background: var(--green-soft); color: var(--green); font: 700 14px var(--ui); font-style: normal; }
+.film-claims .tasks { display: flex; gap: 22px; margin-top: 46px; }
+.film-claims .task { display: flex; align-items: center; gap: 14px; padding: 16px 28px 16px 20px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, #141b18); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); font-size: 30px; font-weight: 600; letter-spacing: -.02em; }
+.film-claims .task svg { width: 30px; height: 30px; color: var(--accent); }
+
+/* ---------- The idea: two roles ---------- */
+.film-claims .scene-idea .topline { top: 150px; font-size: 64px; }
+.film-claims .duo { position: absolute; left: 50%; top: 300px; display: grid; grid-template-columns: 560px 560px; gap: 40px; margin-left: -580px; }
+.film-claims .role { padding: 38px 42px 40px; border-radius: 26px; text-align: left; }
+.film-claims .role.agent { background: var(--dk); color: var(--dk-text); box-shadow: 0 0 0 2px #3a4a43, 0 50px 80px -50px #000; }
+.film-claims .role.handler { background: var(--canvas); color: var(--c-ink); box-shadow: 0 50px 80px -50px #000; }
+.film-claims .role > i { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 16px; background: #26362f; color: var(--mint); }
+.film-claims .role.handler > i { background: #dfe8f8; color: #4d6084; }
+.film-claims .role > i svg { width: 38px; height: 38px; }
+.film-claims .role small { display: block; margin-top: 26px; font: 700 18px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #f06d7f; }
+.film-claims .role.handler small { color: var(--red); }
+.film-claims .role h3 { margin-top: 6px; font-size: 68px; font-weight: 600; letter-spacing: -.045em; line-height: 1.1; }
+.film-claims .role ul { display: grid; gap: 14px; margin: 26px 0 0; padding: 0; list-style: none; font-size: 30px; font-weight: 500; letter-spacing: -.02em; }
+.film-claims .role li { display: flex; align-items: center; gap: 14px; }
+.film-claims .role li svg { width: 26px; height: 26px; color: var(--accent); }
+.film-claims .role.handler li svg { color: var(--green); }
+
+/* ---------- The window ---------- */
+.film-claims .scene-app .topline { top: 100px; font-size: 0; }
+.film-claims .step-chip { font-size: 21px; background: #26322d; color: var(--ink); box-shadow: 0 0 0 2px rgba(255, 255, 255, .12); }
+.film-claims .step-chip b { color: #0d1512; }
+.film-claims .cl-win { top: 168px; width: 1600px; height: 756px; margin-left: -800px; border-radius: 16px; background: var(--canvas); color: var(--c-ink); font-family: var(--ui); box-shadow: 0 70px 120px -50px #000, 0 0 0 1.500px rgba(255, 255, 255, .14); }
+.film-claims .shell { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.film-claims .app-head { flex: none; display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 18px; background: #fff; border-bottom: 1px solid #c7ceca; }
+.film-claims .brand { display: flex; align-items: center; gap: 11px; width: 420px; }
+.film-claims .brand > i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: var(--c-ink); color: #fff; }
+.film-claims .brand > i svg { width: 22px; height: 22px; }
+.film-claims .brand strong { display: block; font-size: 16px; line-height: 1.2; }
+.film-claims .brand span { display: inline-block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.film-claims .crumb { text-align: center; }
+.film-claims .crumb span { display: block; font-size: 10.500px; font-weight: 740; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+.film-claims .crumb strong { display: block; margin-top: 2px; font-size: 13.500px; }
+.film-claims .actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; width: 420px; opacity: 0; transition: opacity .3s; }
+.film-claims .win:not(.at-p) .actions { opacity: 1; }
+.film-claims .btn { display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px; border-radius: 6px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.film-claims .btn svg { width: 15px; height: 15px; }
+.film-claims .btn.primary { background: var(--red); color: #fff; }
+.film-claims .btn.ghost { background: #fff; box-shadow: inset 0 0 0 1px #c7ceca; }
+.film-claims .btn.busy { opacity: .78; }
+.film-claims .run-status { display: flex; align-items: center; gap: 7px; margin-right: 4px; font-size: 12.500px; font-weight: 680; color: var(--muted); }
+.film-claims .run-status i { width: 8px; height: 8px; border-radius: 50%; background: #929a96; }
+.film-claims .run-status.running i { background: var(--blue); animation: cl-pulse 1.300s ease-in-out infinite; }
+.film-claims .run-status.complete i { background: var(--green); }
+.film-claims .run-status.stopped i { background: var(--danger); }
+.film-claims .run-status.stopped { color: var(--danger); }
+@keyframes cl-pulse { 50% { opacity: .35; } }
+@keyframes cl-spin { to { transform: rotate(360deg); } }
+@keyframes cl-rise { from { opacity: 0; translate: 0 12px; } }
+@keyframes cl-dot { 0%, 60%, 100% { opacity: .32; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+
+.film-claims .views { position: relative; flex: 1; min-height: 0; }
+.film-claims .view { position: absolute; inset: 0; display: grid; opacity: 0; visibility: hidden; translate: 0 16px; transition: opacity .35s, translate .5s cubic-bezier(.22, 1, .36, 1), visibility 0s .35s; }
+.film-claims .at-p .pv, .film-claims .at-a .cv.a, .film-claims .at-b .cv.b { opacity: 1; visibility: visible; translate: 0 0; transition: opacity .4s .12s, translate .55s .12s cubic-bezier(.22, 1, .36, 1), visibility 0s; }
+
+/* Claims overview */
+.film-claims .pv { grid-template-columns: minmax(0, 1fr) 300px; }
+.film-claims .overview { padding: 20px 26px 0; }
+.film-claims .hero { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 16px; }
+.film-claims .hero > div:first-child > span { font-size: 11.500px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--red); }
+.film-claims .hero h1 { margin-top: 5px; font-size: 34px; font-weight: 700; letter-spacing: -.02em; }
+.film-claims .hero p { margin-top: 5px; font-size: 14.500px; color: var(--muted); }
+.film-claims .metric { display: grid; grid-template-columns: auto auto; align-items: center; padding-left: 22px; border-left: 1px solid var(--line); }
+.film-claims .metric strong { grid-row: span 2; margin-right: 11px; font-size: 38px; line-height: 1; }
+.film-claims .metric span { font-size: 13.500px; font-weight: 750; }
+.film-claims .metric small { font-size: 11.500px; color: var(--muted); }
+.film-claims .queue { border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow: hidden; }
+.film-claims .queue > header, .film-claims .row { display: grid; grid-template-columns: 1.050fr 1.750fr .700fr 1.050fr 80px; align-items: center; gap: 12px; }
+.film-claims .queue > header { padding: 9px 18px; background: #ecefec; font-size: 10.500px; font-weight: 780; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+.film-claims .row { height: 60px; padding: 0 18px; border-top: 1px solid #e4e7e5; background: #fff; transition: background-color .3s, box-shadow .3s; }
+.film-claims .row.live { box-shadow: inset 5px 0 var(--red); }
+.film-claims .row.live.hover { background: #fff5f5; }
+.film-claims .row.outcome-complete { background: #f0f9f3; box-shadow: inset 5px 0 var(--green); }
+.film-claims .row.off { background: #f3f4f3; }
+.film-claims .row.off > span { opacity: .6; }
+.film-claims .person strong { display: block; font-size: 16px; }
+.film-claims .person small { display: block; margin-top: 2px; font: 500 11.500px var(--mono); color: var(--muted); }
+.film-claims .desc { font-size: 14.500px; color: #4f5a55; }
+.film-claims .recv { font-size: 13.500px; color: var(--muted); }
+.film-claims .pill { display: flex; align-items: center; gap: 8px; font-size: 13.500px; font-weight: 680; }
+.film-claims .pill b { font-weight: inherit; }
+.film-claims .pill i { width: 9px; height: 9px; border-radius: 50%; background: #99a19d; }
+.film-claims .pill.working i { background: var(--blue); }
+.film-claims .pill.ready i, .film-claims .pill.complete i { background: var(--green); }
+.film-claims .pill.complete { color: var(--green); }
+.film-claims .pill.attention { color: var(--danger); }
+.film-claims .pill.attention i { background: var(--danger); }
+.film-claims .open { display: flex; justify-content: flex-end; }
+.film-claims .open svg { width: 19px; height: 19px; }
+.film-claims .open small { font-size: 11.500px; color: #7b8480; }
+.film-claims .footnote { display: flex; align-items: center; gap: 8px; margin-top: 13px; font-size: 13.500px; color: var(--muted); }
+.film-claims .footnote svg { width: 17px; height: 17px; color: var(--green); }
+.film-claims .dormant { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 26px; background: var(--dk); color: var(--dk-text); text-align: center; }
+.film-claims .dormant .mark { display: grid; place-items: center; width: 62px; height: 62px; margin-bottom: 16px; border: 1px solid #496055; border-radius: 12px; background: #26362f; color: var(--mint); }
+.film-claims .dormant .mark svg { width: 32px; height: 32px; }
+.film-claims .dormant > span { font-size: 11.500px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #f06d7f; }
+.film-claims .dormant h2 { margin-top: 8px; font-size: 20px; font-weight: 700; }
+.film-claims .dormant p { margin-top: 9px; font-size: 13px; line-height: 1.550; color: var(--dk-muted); }
+.film-claims .dormant > div:last-child { display: flex; align-items: center; gap: 7px; margin-top: 20px; font-size: 11.500px; color: #84938c; }
+.film-claims .dormant > div:last-child i { width: 7px; height: 7px; border-radius: 50%; background: #84938c; }
+
+/* An open claim: handler half */
+.film-claims .cv { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.film-claims .front { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid #c7ceca; background: var(--canvas); }
+.film-claims .fp-head { flex: none; display: flex; align-items: stretch; height: 46px; background: #fff; border-bottom: 1px solid var(--line); }
+.film-claims .back { display: flex; align-items: center; gap: 6px; padding: 0 14px; border-right: 1px solid var(--line); background: #fff; font-size: 12.500px; font-weight: 700; color: var(--muted); }
+.film-claims .back svg { width: 15px; height: 15px; }
+.film-claims .p-head { flex: 1; display: flex; align-items: baseline; gap: 10px; padding: 14px 15px 0; }
+.film-claims .p-head > span { font: 760 11.500px var(--mono); text-transform: uppercase; color: var(--red); }
+.film-claims .p-head > strong { font-size: 15px; }
+.film-claims .p-head > small { margin-left: auto; font-size: 11.500px; color: var(--muted); }
+.film-claims .front-scroll { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.film-claims .front-in { position: relative; padding: 16px 16px 20px; transition: translate .7s cubic-bezier(.65, 0, .35, 1); }
+.film-claims .summary, .film-claims .timeline, .film-claims .comm, .film-claims .st { border: 1px solid var(--line); border-radius: 7px; background: #fff; }
+.film-claims .summary { padding: 16px 18px; }
+.film-claims .ids { display: flex; align-items: center; gap: 9px; }
+.film-claims .case-id { font: 500 12px var(--mono); color: var(--muted); }
+.film-claims .case-status { padding: 3px 7px; border-radius: 4px; background: var(--green-soft); color: var(--green); font-size: 11.500px; font-weight: 720; }
+.film-claims .summary h1 { margin: 8px 0 5px; font-size: 26px; font-weight: 700; letter-spacing: -.015em; line-height: 1.2; }
+.film-claims .quote { font-size: 13.500px; line-height: 1.450; color: #46504c; }
+.film-claims .summary dl { display: grid; grid-template-columns: repeat(3, 1fr); margin: 12px 0 0; padding: 10px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.film-claims .summary dl > div + div { padding-left: 14px; border-left: 1px solid var(--line); }
+.film-claims .summary dt { font-size: 10.500px; letter-spacing: .03em; text-transform: uppercase; color: var(--muted); }
+.film-claims .summary dd { margin: 3px 0 0; font-size: 13.500px; font-weight: 650; }
+.film-claims .up-title { display: flex; align-items: center; gap: 7px; margin: 12px 0 8px; }
+.film-claims .up-title svg { width: 15px; height: 15px; }
+.film-claims .up-title strong { font-size: 13px; }
+.film-claims .up-title span { margin-left: auto; font-size: 11.500px; color: var(--muted); }
+.film-claims .up-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.film-claims .up { display: grid; grid-template-columns: 20px 1fr; align-items: center; column-gap: 9px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--soft); }
+.film-claims .up > svg { width: 19px; height: 19px; color: var(--blue); }
+.film-claims .up strong { display: block; font-size: 12.500px; }
+.film-claims .up small { display: block; font-size: 11px; color: var(--muted); }
+.film-claims .up em { grid-column: 2; display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 11px; font-style: normal; color: var(--green); }
+.film-claims .up em svg { width: 11px; height: 11px; }
+
+.film-claims .timeline, .film-claims .comm, .film-claims .state { margin-top: 14px; }
+.film-claims .timeline > header, .film-claims .comm > header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.film-claims .timeline > header div, .film-claims .comm > header div { display: flex; align-items: center; gap: 8px; }
+.film-claims .timeline > header svg, .film-claims .comm > header svg { width: 17px; height: 17px; color: var(--green); }
+.film-claims .timeline > header strong, .film-claims .comm > header strong { font-size: 13.500px; }
+.film-claims .timeline > header > span, .film-claims .comm > header > span { font-size: 11.500px; color: var(--muted); }
+.film-claims .tl-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; padding: 12px; }
+.film-claims .tl-stage { border: 1px solid var(--line); border-radius: 7px; background: var(--soft); overflow: hidden; transition: background-color .3s, border-color .3s, box-shadow .3s; }
+.film-claims .tl-stage > header { display: flex; align-items: flex-start; gap: 8px; height: 62px; padding: 10px 9px; border-bottom: 1px solid var(--line); }
+.film-claims .node { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border: 1px solid #aeb6b2; border-radius: 50%; background: #fff; color: var(--muted); font-size: 11px; font-weight: 700; }
+.film-claims .node i { font-style: normal; }
+.film-claims .node svg { display: none; width: 13px; height: 13px; }
+.film-claims .tl-stage > header strong { display: block; font-size: 12.500px; line-height: 1.250; }
+.film-claims .tl-stage > header small { display: block; margin-top: 3px; font-size: 10.500px; line-height: 1.300; color: var(--muted); }
+.film-claims .tl-stage ul { margin: 0; padding: 5px 9px 8px; list-style: none; }
+.film-claims .tl-stage li { display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 4px; margin: 0 -4px; border-radius: 5px; font-size: 11px; line-height: 1.200; color: #737c77; transition: background-color .25s, color .25s; }
+.film-claims .tl-stage li > i { flex: none; width: 11px; height: 11px; border: 1px solid #aab2ae; border-radius: 50%; }
+.film-claims .tl-stage li > svg { display: none; width: 11px; height: 11px; color: var(--green); }
+.film-claims .tl-stage li.done, .film-claims .tl-stage li.warn { color: var(--c-ink); }
+.film-claims .tl-stage li.done > i, .film-claims .tl-stage li.warn > i { display: none; }
+.film-claims .tl-stage li.done > svg, .film-claims .tl-stage li.warn > svg { display: block; }
+.film-claims .tl-stage li.warn, .film-claims .tl-stage li.warn > svg { color: var(--danger); font-weight: 700; }
+.film-claims .tl-stage li.active { background: #e4f4eb; box-shadow: 0 0 0 1px #87bea0, 0 0 14px rgba(75, 151, 111, .22); color: #175e39; font-weight: 750; }
+.film-claims .tl-stage li.active > i { border-color: var(--green); background: var(--green); animation: cl-pulse 1.050s ease-in-out infinite; }
+.film-claims .tl-stage.complete .node, .film-claims .tl-stage.ready .node { border-color: var(--green); background: var(--green); color: #fff; }
+.film-claims .tl-stage.complete .node i, .film-claims .tl-stage.ready .node i { display: none; }
+.film-claims .tl-stage.complete .node svg, .film-claims .tl-stage.ready .node svg { display: block; }
+.film-claims .tl-stage.active { border-color: #8bb2c8; box-shadow: inset 0 3px var(--blue); }
+.film-claims .tl-stage.active .node { border-color: var(--blue); color: var(--blue); }
+.film-claims .tl-stage.warning { border-color: #d8a39b; background: #fff7f5; box-shadow: inset 0 3px var(--danger); }
+.film-claims .tl-stage.warning .node { border-color: #b84335; background: #fff2f0; color: #b84335; }
+.film-claims .tl-stage.ready { border-color: #acd3bc; background: var(--green-soft); box-shadow: inset 0 3px var(--green); }
+.film-claims .tl-stage.ready > header strong { color: var(--green); }
+
+.film-claims .state.none { display: none; }
+.film-claims .st { display: none; align-items: center; gap: 14px; padding: 14px 16px; }
+.film-claims .state.idle .st-idle, .film-claims .state.running .st-run, .film-claims .state.stop .st-stop { display: flex; animation: cl-rise .4s cubic-bezier(.22, 1, .36, 1) backwards; }
+.film-claims .st > svg { width: 28px; height: 28px; color: var(--blue); }
+.film-claims .st h2 { font-size: 16px; font-weight: 700; line-height: 1.300; }
+.film-claims .st p { margin-top: 3px; font-size: 12.500px; line-height: 1.450; color: var(--muted); }
+.film-claims .st-run span { display: block; margin-bottom: 3px; font-size: 11px; font-weight: 760; letter-spacing: .03em; text-transform: uppercase; color: var(--blue); }
+.film-claims .spinner { flex: none; width: 26px; height: 26px; border: 3px dashed var(--blue); border-radius: 50%; animation: cl-spin 2.400s linear infinite; }
+.film-claims .st-stop { align-items: flex-start; border-color: #e0a8a0; background: #fff2f0; color: #742b23; }
+.film-claims .st.st-stop > svg { width: 32px; height: 32px; color: #b84335; }
+.film-claims .st-stop span { display: block; font-size: 11.500px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; }
+.film-claims .st-stop h2 { margin-top: 3px; font-size: 19px; }
+.film-claims .st-stop p { margin-top: 5px; font-size: 13px; color: #784f49; }
+.film-claims .st-stop strong { display: inline-block; margin-top: 10px; font-size: 14.500px; }
+.film-claims .st-stop small { display: block; margin-top: 3px; font-size: 12px; color: #784f49; }
+
+.film-claims .comm { min-height: 330px; overflow: hidden; }
+.film-claims .comm:is(.drafting-now, .has-mail, .has-sec) { border-color: #9fc6b0; box-shadow: 0 10px 28px rgba(31, 83, 55, .1); }
+.film-claims .comm-empty { display: flex; align-items: center; gap: 11px; padding: 16px; font-size: 12.500px; line-height: 1.450; color: var(--muted); }
+.film-claims .comm-empty svg { width: 21px; height: 21px; }
+.film-claims .comm:is(.drafting-now, .has-mail, .has-sec) .comm-empty { display: none; }
+.film-claims .drafting { display: none; flex-direction: row-reverse; align-items: flex-end; gap: 9px; padding: 14px 16px; background: #eef3f0; }
+.film-claims .drafting-now .drafting { display: flex; animation: cl-rise .35s backwards; }
+.film-claims .drafting > div { text-align: right; }
+.film-claims .avatar, .film-claims .actor { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #d6eadf; color: var(--green); }
+.film-claims .avatar svg, .film-claims .actor svg { width: 17px; height: 17px; }
+.film-claims .drafting small { display: block; font-size: 11px; color: var(--muted); }
+.film-claims .drafting strong { display: block; margin-top: 3px; padding: 8px 11px; border: 1px solid #cdd7d1; border-radius: 12px 12px 3px 12px; background: #fff; font-size: 12.500px; }
+.film-claims .dots { display: flex; align-items: center; gap: 4px; padding: 10px 11px; border: 1px solid #bdd1c4; border-radius: 999px; background: #fff; }
+.film-claims .dots b { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: cl-dot 1.050s ease-in-out infinite; }
+.film-claims .dots b:nth-child(2) { animation-delay: .16s; }
+.film-claims .dots b:nth-child(3) { animation-delay: .32s; }
+.film-claims .log-ready { display: none; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #b7d6c4; background: var(--green-soft); }
+.film-claims .is-ready .log-ready { display: flex; animation: cl-rise .4s backwards; }
+.film-claims .log-ready > span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--green); color: #fff; }
+.film-claims .log-ready > span svg { width: 20px; height: 20px; }
+.film-claims .log-ready small { display: block; font-size: 10.500px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--green); }
+.film-claims .log-ready strong { display: block; margin-top: 1px; font-size: 16px; }
+.film-claims .log-ready p { margin-top: 1px; font-size: 11.500px; color: var(--muted); }
+.film-claims .entries { display: none; flex-direction: column; gap: 10px; padding: 14px 16px; background: #eef3f0; }
+.film-claims .comm:is(.has-mail, .has-sec) .entries { display: flex; }
+.film-claims .entry { display: none; flex-direction: row-reverse; align-items: flex-end; gap: 9px; }
+.film-claims .has-mail .e-mail, .film-claims .has-reply .e-reply, .film-claims .has-sec .e-sec { display: flex; animation: cl-rise .4s cubic-bezier(.22, 1, .36, 1) backwards; }
+.film-claims .entry.human { flex-direction: row; }
+.film-claims .entry > div { flex: 1; padding: 12px 15px; border: 1px solid #b9d8c6; border-radius: 14px 14px 4px 14px; background: #e4f3ea; box-shadow: 0 0 0 3px rgba(75, 151, 111, .12); }
+.film-claims .entry.human > div { border-color: #c5d0e3; border-radius: 14px 14px 14px 4px; background: #e8eef9; box-shadow: 0 0 0 3px rgba(77, 96, 132, .1); }
+.film-claims .entry.human .actor { background: #dfe8f8; color: #4d6084; }
+.film-claims .entry.sec > div { border-color: #d9aaa3; border-radius: 8px; background: #fff0ee; box-shadow: none; }
+.film-claims .entry.sec .actor { background: #ffe0dc; color: var(--danger); }
+.film-claims .entry header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.film-claims .entry header strong { font-size: 15px; }
+.film-claims .entry time { font: 500 11px var(--mono); color: var(--muted); }
+.film-claims .meta { display: flex; align-items: center; gap: 7px; margin-top: 4px; font-size: 11px; }
+.film-claims .meta span { font-weight: 720; }
+.film-claims .meta i { font-style: normal; color: var(--muted); }
+.film-claims .meta em { padding: 2px 5px; border-radius: 3px; background: rgba(255, 255, 255, .7); font-style: normal; font-weight: 760; font-size: 10px; letter-spacing: .03em; text-transform: uppercase; color: var(--green); }
+.film-claims .entry.human .meta em { color: #4d6084; }
+.film-claims .entry p { margin-top: 8px; font-size: 13.500px; line-height: 1.550; color: #33413a; }
+.film-claims .mail-body { min-height: 84px; }
+.film-claims .entry.folded > div { box-shadow: none; padding: 9px 15px; }
+.film-claims .entry.folded p { display: none; }
+.film-claims .comm > footer { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-top: 1px solid var(--line); background: var(--soft); font-size: 11px; color: var(--muted); }
+.film-claims .comm > footer svg { width: 14px; height: 14px; }
+
+/* An open claim: agent half */
+.film-claims .back-end { display: grid; grid-template-rows: 360px minmax(0, 1fr); min-height: 0; background: var(--dk); color: var(--dk-text); }
+.film-claims .src-pane, .film-claims .act-pane { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.film-claims .src-pane { border-bottom: 1px solid var(--dk-line); }
+.film-claims .back-end .p-head { flex: none; height: 44px; padding-top: 13px; background: var(--dk2); border-bottom: 1px solid var(--dk-line); }
+.film-claims .back-end .p-head > span { color: #f06d7f; }
+.film-claims .back-end .p-head > small { color: var(--dk-muted); }
+.film-claims .src-work { flex: 1; display: grid; grid-template-columns: 226px minmax(0, 1fr); min-height: 0; }
+.film-claims .src-list { padding: 9px; border-right: 1px solid var(--dk-line); background: var(--dk2); }
+.film-claims .src-group + .src-group { margin-top: 7px; padding-top: 9px; border-top: 1px solid var(--dk-line); }
+.film-claims .src-group h3 { margin: 0 7px 4px; font-size: 10.500px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: #d7dfdb; }
+.film-claims .src { position: relative; display: grid; grid-template-columns: 18px 1fr; align-items: center; gap: 9px; height: 47px; padding: 0 8px; border: 1px solid transparent; border-radius: 5px; transition: background-color .25s, border-color .25s; }
+.film-claims .src > svg { width: 18px; height: 18px; color: var(--dk-muted); }
+.film-claims .src strong { display: block; font-size: 13px; }
+.film-claims .src small { display: block; margin-top: 1px; font-size: 11px; color: var(--dk-muted); }
+.film-claims .src.active { border-color: #52615a; background: #29342f; }
+.film-claims .src em { position: absolute; right: 10px; top: 50%; width: 9px; height: 9px; margin-top: -4.500px; border-radius: 50%; background: var(--mint); opacity: 0; }
+.film-claims .src.working { border-color: #5f9c7e; background: #2d4439; box-shadow: 0 0 16px rgba(120, 200, 160, .18); }
+.film-claims .src.working em { opacity: 1; animation: cl-pulse 1.050s ease-in-out infinite; }
+.film-claims .src.working > svg { color: var(--mint); }
+.film-claims .viewer { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.film-claims .viewer > header { flex: none; display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 14px; border-bottom: 1px solid var(--dk-line); }
+.film-claims .viewer > header div { display: flex; align-items: center; gap: 8px; }
+.film-claims .viewer > header svg { width: 16px; height: 16px; color: var(--dk-muted); }
+.film-claims .viewer > header strong { font: 600 13px var(--mono); }
+.film-claims .viewer > header > span { font-size: 11.500px; color: var(--dk-muted); }
+.film-claims .viewer > header b { font-weight: 650; color: var(--mint); }
+.film-claims .v-body { position: relative; flex: 1; min-height: 0; }
+.film-claims .vp { position: absolute; inset: 0; display: none; padding: 14px; }
+.film-claims .viewer[data-f="rules"] .vp[data-f="rules"], .film-claims .viewer[data-f="damage"] .vp[data-f="damage"], .film-claims .viewer[data-f="receipt"] .vp[data-f="receipt"], .film-claims .viewer[data-f="estimate"] .vp[data-f="estimate"] { display: block; animation: cl-rise .35s cubic-bezier(.22, 1, .36, 1) backwards; }
+.film-claims .src-text pre { margin: 0; font: 500 12.500px/1.800 var(--mono); color: #c5d0ca; white-space: pre-wrap; }
+.film-claims .src-text pre b { color: var(--dk-text); }
+.film-claims .img-row { display: grid; grid-template-columns: 178px 1fr; gap: 16px; height: 100%; }
+.film-claims .art { width: 178px; height: 100%; border-radius: 6px; }
+.film-claims .art, .film-claims .paper.mini { border: 1px solid var(--dk-line); }
+.film-claims .x-label { display: block; margin-bottom: 9px; font-size: 11px; font-weight: 720; letter-spacing: .04em; text-transform: uppercase; color: var(--mint); }
+.film-claims .review { padding-top: 6px; }
+.film-claims .chks { opacity: 0; translate: 0 8px; transition: opacity .35s, translate .4s; }
+.film-claims .vp.done .chks { opacity: 1; translate: 0 0; }
+.film-claims .chk { display: grid; grid-template-columns: 22px 1fr; column-gap: 10px; align-items: center; margin-bottom: 9px; padding: 9px 12px; border: 1px solid #3c5347; border-radius: 7px; background: #1c2a24; }
+.film-claims .chk svg { grid-row: span 2; width: 20px; height: 20px; color: var(--mint); }
+.film-claims .chk span { font-size: 13.500px; font-weight: 600; }
+.film-claims .chk b { font: 600 11.500px var(--mono); color: var(--mint); }
+.film-claims .chk.no { border-color: #7d4a45; background: #2c1e1d; }
+.film-claims .chk.no svg, .film-claims .chk.no b { color: #ff9d92; }
+.film-claims .paper { padding: 14px 18px; background: #edece8; color: var(--c-ink); font-size: 12.500px; line-height: 1.650; }
+.film-claims .paper .x-label { margin-bottom: 6px; color: #52645b; }
+.film-claims .paper b { display: block; margin-bottom: 4px; font-size: 13px; }
+.film-claims .paper .tot { margin-top: 4px; padding-top: 4px; border-top: 1px solid #b9bdb7; font-weight: 700; }
+.film-claims .paper .tot i { display: inline-block; width: 70px; height: 9px; margin-left: 8px; border-radius: 3px; background: #b9bdb7; }
+.film-claims .paper.mini { display: flex; flex-direction: column; gap: 12px; height: 100%; border-radius: 6px; }
+.film-claims .paper.mini b { font-size: 11.500px; letter-spacing: .02em; }
+.film-claims .paper.mini u { display: block; height: 8px; border-radius: 3px; background: #c4c7c1; }
+.film-claims .paper.mini u.s { width: 62%; }
+.film-claims .paper.mini em { margin-top: auto; padding-top: 8px; border-top: 1px solid #b9bdb7; font-style: normal; font-weight: 700; }
+.film-claims .paper-wrap { height: 100%; overflow: hidden; }
+.film-claims .paper-in { transition: translate .7s cubic-bezier(.65, 0, .35, 1); }
+.film-claims .found .paper-in { translate: 0 -128px; }
+.film-claims .threat { position: relative; margin-top: 10px; padding: 11px 14px 12px; border: 1px solid #d08a80; border-left: 5px solid #b84335; background: #fff0ee; color: #742b23; opacity: 0; transition: opacity .4s .25s; }
+.film-claims .found .threat { opacity: 1; }
+.film-claims .threat span { display: block; font-size: 11.500px; font-weight: 850; letter-spacing: .04em; text-transform: uppercase; }
+.film-claims .threat strong { display: block; margin-top: 3px; font-size: 12.500px; }
+.film-claims .threat blockquote { min-height: 58px; margin: 8px 0 0; padding: 9px 11px; border-left: 3px solid #b84335; background: #fff; font: 500 13px/1.500 var(--mono); color: #4a1f1a; }
+.film-claims .threat q { quotes: none; }
+
+.film-claims .act-tabs { flex: none; display: flex; align-items: center; justify-content: space-between; height: 40px; padding: 0 14px; background: var(--dk2); border-bottom: 1px solid var(--dk-line); }
+.film-claims .act-tabs strong { display: flex; align-items: center; gap: 8px; font-size: 13.500px; }
+.film-claims .act-tabs svg { width: 16px; height: 16px; color: var(--mint); }
+.film-claims .act-tabs span { font: 500 11.500px var(--mono); color: var(--dk-muted); }
+.film-claims .act-list { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-height: 0; padding: 8px 10px; overflow: hidden; }
+.film-claims .act-empty { margin: auto; font-size: 12.500px; color: #6f7d77; }
+.film-claims .act-list.live .act-empty { display: none; }
+.film-claims .step { flex: none; display: none; grid-template-columns: 24px 1fr; gap: 11px; padding: 8px 10px; border: 1px solid transparent; border-radius: 6px; }
+.film-claims .step.on { display: grid; animation: cl-rise .4s cubic-bezier(.22, 1, .36, 1) backwards; }
+.film-claims .step.latest { border-color: #52615a; background: var(--dk3); }
+.film-claims .num { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid #3f6474; border-radius: 50%; background: #253943; color: #a9d5e7; font-size: 11px; font-weight: 700; }
+.film-claims .num i { font-style: normal; }
+.film-claims .num svg { display: none; width: 13px; height: 13px; }
+.film-claims .step.past .num { border-color: #3d5c4c; background: #20382c; color: var(--mint); }
+.film-claims .step.past .num i { display: none; }
+.film-claims .step.past .num svg { display: block; }
+.film-claims .step.warn .num, .film-claims .step.stop .num { border-color: #8a4450; background: #45242b; color: #f6a7b3; }
+.film-claims .step.warn .num i, .film-claims .step.stop .num i { display: block; }
+.film-claims .step.warn .num svg, .film-claims .step.stop .num svg { display: none; }
+.film-claims .step.warn.latest, .film-claims .step.stop.latest { border-color: #8a4450; background: #2b1c1e; }
+.film-claims .step header { display: flex; align-items: baseline; justify-content: space-between; }
+.film-claims .step header strong { font-size: 13.500px; }
+.film-claims .step time { font: 500 11px var(--mono); color: #7d8c85; }
+.film-claims .step p { margin-top: 2px; font-size: 12px; line-height: 1.400; color: var(--dk-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.film-claims .step p b { margin-right: 7px; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: var(--mint); }
+.film-claims .flow { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.film-claims .flow span, .film-claims .flow strong { padding: 3px 7px; border-radius: 4px; font: 500 11px var(--mono); }
+.film-claims .flow span { border: 1px solid var(--dk-line); background: var(--dk); color: var(--dk-muted); }
+.film-claims .flow strong { background: #20382c; color: var(--mint); font-weight: 700; }
+.film-claims .step.warn .flow strong, .film-claims .step.stop .flow strong { background: #45242b; color: #f6a7b3; }
+.film-claims .flow svg { width: 13px; height: 13px; color: #718079; }
+.film-claims .act-pane > footer { flex: none; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-top: 1px solid var(--dk-line); background: var(--dk2); font-size: 11.500px; color: var(--mint); }
+.film-claims .act-pane > footer svg { width: 15px; height: 15px; }
+
+/* ---------- Recap and end ---------- */
+.film-claims .verbs { display: flex; gap: 26px; margin-bottom: 56px; }
+.film-claims .verbs span { display: flex; align-items: center; gap: 16px; padding: 18px 34px 18px 26px; border-radius: 999px; background: #151c19; box-shadow: 0 0 0 2px #36453e; font-size: 46px; font-weight: 600; letter-spacing: -.03em; }
+.film-claims .verbs svg { width: 34px; height: 34px; color: var(--accent); }
+.film-claims .recap .headline { font-size: 124px; }
+.film-claims .recap .headline em { color: var(--ink); }
+.film-claims .endcard .headline { font-size: 140px; }
+.film-claims .end-url { color: #0d1512; }

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Demo explainers · stage</title>
+  <link rel="stylesheet" href="base.css">
+</head>
+<body>
+  <!-- The stage the renderer films. ?film=<id> picks the explainer, ?t=<seconds> jumps
+       to a moment, ?play starts it in real time (silent: sound exists in the mp4 only). -->
+  <div class="stage" id="stage"></div>
+  <script type="module">
+    import { createPlayer } from "./kit.js";
+    const params = new URLSearchParams(location.search);
+    const id = params.get("film") || "stay";
+    const stage = document.getElementById("stage");
+    const fit = () => stage.style.setProperty("--fit", Math.min(innerWidth / 1920, innerHeight / 1080));
+    fit();
+    addEventListener("resize", fit);
+    const style = document.createElement("link");
+    style.rel = "stylesheet";
+    style.href = `films/${id}.css`;
+    const styled = new Promise((resolve) => { style.onload = resolve; style.onerror = resolve; });
+    document.head.append(style);
+    const film = (await import(`./films/${id}.js`)).default;
+    await styled;
+    await document.fonts.ready;
+    await Promise.all([...document.fonts].map((face) => face.load().catch(() => {})));
+    const player = await createPlayer(film, stage);
+    window.explainer = player;
+    if (params.has("t")) player.seek(Number(params.get("t")));
+    else player.seek(0);
+    if (params.has("play")) {
+      const started = performance.now() - player.now * 1000;
+      const tick = () => {
+        const t = (performance.now() - started) / 1000;
+        player.seek(Math.min(t, player.duration));
+        if (t < player.duration) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+    document.documentElement.dataset.ready = "1";
+  </script>
+</body>
+</html>

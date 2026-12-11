@@ -1,0 +1,206 @@
+/* AI Glossary: a recreation of the black-and-white glossary page and its handout studio.
+   The real page is set in Helvetica Neue and Montserrat; Inter and Manrope stand in. */
+.film-glossary { --copper: #d68a56; --copper-ink: #ac6236; --violet: #493999; --inter: "Inter", sans-serif; }
+.film-glossary .ic { flex: none; display: block; }
+.film-glossary .kicker { margin-bottom: 30px; }
+.film-glossary .headline { font-family: var(--inter); font-weight: 300; letter-spacing: -.045em; }
+.film-glossary .topline { font-family: var(--inter); font-weight: 300; letter-spacing: -.035em; }
+
+/* Intro: the wall of words */
+.film-glossary .wall { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px 24px; width: 1320px; margin-top: 70px; }
+.film-glossary .brick { position: relative; padding: 16px 30px 18px; border: 1.5px solid #a48570; background: #1a1816; box-shadow: 5px 5px 0 #6f5240; font: 350 46px/1.2 var(--inter); letter-spacing: -.02em; color: #f4eee9; transition: background-color .3s, color .3s, border-color .3s, box-shadow .3s, opacity .4s; }
+.film-glossary .brick i { position: absolute; right: -16px; top: -20px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #f4eee9; color: #1a1816; font: 700 24px var(--inter); font-style: normal; opacity: 0; transform: scale(.4); transition: opacity .25s, transform .35s cubic-bezier(.22, 1, .36, 1); }
+.film-glossary .brick.hot { background: var(--copper); border-color: #f0b58c; color: #14100d; box-shadow: 5px 5px 0 #8d5632; }
+.film-glossary .brick.lost b { opacity: .38; }
+.film-glossary .brick.lost i { opacity: 1; transform: none; }
+.film-glossary .brick b { font-weight: inherit; transition: opacity .4s; }
+
+/* The language beat */
+.film-glossary .pairs { position: absolute; left: 0; right: 0; top: 300px; display: grid; gap: 46px; justify-items: center; }
+.film-glossary .pair { display: grid; grid-template-columns: 620px 120px 620px; align-items: center; font: 300 66px/1.1 var(--inter); letter-spacing: -.04em; }
+.film-glossary .pair span { display: flex; align-items: baseline; gap: 20px; opacity: 0; }
+.film-glossary .pair .p-en { justify-content: flex-end; }
+.film-glossary .pair .p-sv { color: #b3a4f5; font-weight: 450; }
+.film-glossary .pair small { font: 600 18px var(--mono); letter-spacing: .14em; color: color-mix(in srgb, var(--ink) 50%, transparent); }
+.film-glossary .pair i { display: grid; place-items: center; color: var(--copper); opacity: 0; }
+
+/* ---------- The window ---------- */
+.film-glossary .scene-app .topline { top: 100px; font-size: 0; }
+.film-glossary .step-chip { font-size: 21px; background: #26211d; color: #f6efe9; box-shadow: 0 0 0 1.5px rgba(246, 239, 233, .2); }
+.film-glossary .step-chip b { color: #14100d; }
+.film-glossary .gl-win { top: 172px; height: 752px; border-radius: 16px; font-family: var(--inter); color: #171717; box-shadow: 0 70px 120px -50px #000, 0 0 0 1.5px rgba(255, 255, 255, .14); }
+.film-glossary .gl-win .win-bar { background: #e9e7e3; }
+.film-glossary .gl-win .sv, .film-glossary .gl-win.sv-on .en { display: none; }
+.film-glossary .gl-win.sv-on .sv { display: inline; }
+.film-glossary .eyebrow { font-size: 11px; font-weight: 500; letter-spacing: 1.5px; }
+.film-glossary .switch { position: relative; flex: none; display: inline-block; width: 40px; height: 24px; border: 1px solid #8e8176; border-radius: 999px; background: #484440; transition: background-color .2s, border-color .2s; }
+.film-glossary .switch u { position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.film-glossary .sv-on .lang-switch, .film-glossary .mix .mix-toggle .switch { background: #b67a52; border-color: #d0a284; }
+.film-glossary .sv-on .lang-switch u, .film-glossary .mix .mix-toggle .switch u { transform: translateX(16px); }
+.film-glossary .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 42px; padding: 10px 16px; border: 1px solid #b8a38e; background: #fff; color: #725238; font-size: 14px; white-space: nowrap; }
+.film-glossary .btn.solid { border-color: #000; background: #000; color: #fff; }
+.film-glossary .check { display: flex; align-items: center; gap: 9px; font-size: 13px; line-height: 1.4; }
+.film-glossary .box { flex: none; width: 18px; height: 18px; border: 1px solid #a38a73; background: #fff; }
+
+.film-glossary .mast { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; height: 72px; padding: 0 64px; background: #050505; color: #fff; border-bottom: 1px solid #252525; }
+.film-glossary .wordmark { font-size: 27px; line-height: .8; font-weight: 750; letter-spacing: -1.6px; }
+.film-glossary .wordmark i, .film-glossary .hero h1 i { font-style: normal; color: var(--copper); }
+.film-glossary .mast-note { font-size: 14px; color: #999; }
+.film-glossary .mast nav { display: flex; align-items: center; gap: 30px; }
+.film-glossary .lang { display: flex; align-items: center; gap: 9px; font-size: 12px; letter-spacing: .5px; color: #777; }
+.film-glossary .lang .l-en, .film-glossary .sv-on .lang .l-sv { color: #f4e0d2; }
+.film-glossary .sv-on .lang .l-en { color: #777; }
+.film-glossary .mast-link { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.film-glossary .scroll { position: absolute; inset: 72px 0 0; overflow: hidden; background: #fff; }
+
+.film-glossary .hero { display: grid; grid-template-columns: 1.8fr 1fr; gap: 60px; align-items: center; height: 420px; padding: 0 64px; background: #050505; color: #fff; }
+.film-glossary .hero .eyebrow { display: flex; align-items: center; color: #bbb; }
+.film-glossary .hero .eyebrow i { width: 6px; height: 6px; margin-right: 9px; border-radius: 50%; background: var(--copper); }
+.film-glossary .hero h1 { margin: 17px 0 19px; font-size: 72px; line-height: 1.04; letter-spacing: -2.9px; font-weight: 300; }
+.film-glossary .hero-copy > p:last-child { font-size: 17px; font-weight: 300; color: #aeaeae; }
+.film-glossary .hero-index { display: flex; flex-direction: column; justify-content: space-between; height: 270px; padding: 5px 0 0 40px; border-left: 1px solid #373737; }
+.film-glossary .index-top { font-size: 10px; letter-spacing: 1.2px; color: #969696; }
+.film-glossary .index-words { display: flex; flex-wrap: wrap; gap: 13px; }
+.film-glossary .index-words span { display: flex; align-items: center; gap: 13px; padding: 9px 13px; border: 1px solid #a48570; background: #1a1816; box-shadow: 3px 3px 0 #8c6748; font-size: 24px; font-weight: 350; color: #f4eee9; }
+.film-glossary .index-words .ic { color: var(--copper); }
+.film-glossary .index-hint { font-size: 13px; color: #8d8d8d; }
+.film-glossary .index-bottom { display: flex; justify-content: space-between; gap: 10px; padding-top: 16px; border-top: 1px solid #333; font-size: 13px; color: #999; }
+.film-glossary .index-bottom b { font-weight: 600; color: #fff; }
+
+.film-glossary .lib { height: 640px; padding: 22px 64px 0; background: #fff; }
+.film-glossary .workbench { display: flex; align-items: center; gap: 18px; padding-bottom: 16px; margin-bottom: 8px; border-bottom: 1px solid #e5ded7; }
+.film-glossary .wb-hint { flex: 1; font-size: 13px; color: #8a8075; }
+.film-glossary .search-row { display: flex; gap: 22px; margin-bottom: 22px; }
+.film-glossary .searchbox { flex: 1; display: flex; align-items: center; gap: 16px; min-height: 52px; padding-bottom: 8px; border-bottom: 1px solid #a5a5a0; font-size: 19px; font-weight: 300; color: #797974; }
+.film-glossary .searchbox .ic { color: #74746e; }
+.film-glossary .searchbox .q-in { display: none; flex: 1; color: #171717; }
+.film-glossary .searchbox .q-ph { flex: 1; }
+.film-glossary .searchbox em { font-size: 12px; font-style: normal; color: #999; }
+.film-glossary .typing-q .searchbox { border-color: var(--copper-ink); border-bottom-width: 2px; }
+.film-glossary .typing-q .q-ph { display: none; }
+.film-glossary .typing-q .q-in { display: block; }
+.film-glossary .level { display: flex; align-items: center; justify-content: space-between; width: 240px; padding-bottom: 8px; border-bottom: 1px solid #a5a5a0; font-size: 14px; color: #55554f; }
+.film-glossary .browse { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 36px; }
+.film-glossary .cats .eyebrow { margin-bottom: 12px; font-size: 10px; letter-spacing: 1.2px; color: #919189; }
+.film-glossary .cat-list { display: flex; flex-direction: column; gap: 1px; }
+.film-glossary .cat { display: flex; align-items: center; gap: 11px; min-height: 35px; padding: 6px 10px; border-left: 2px solid transparent; font-size: 13.5px; line-height: 1.3; color: #666660; white-space: nowrap; }
+.film-glossary .cat .ic { color: #8a8a82; }
+.film-glossary .gl-win:not(.ess) .cat-all, .film-glossary .ess .cat-ess { border-left-color: #c78152; background: #faf4ef; color: #8d4c25; }
+.film-glossary .gl-win:not(.ess) .cat-all .ic, .film-glossary .ess .cat-ess .ic { color: #8d4c25; }
+.film-glossary .cat-rule { margin: 8px 0; border-top: 1px solid #e8e8e3; }
+.film-glossary .results-head { display: flex; align-items: center; justify-content: space-between; min-height: 58px; margin-bottom: 14px; }
+.film-glossary .results-head .eyebrow { margin-bottom: 6px; font-size: 10px; letter-spacing: 1.3px; color: #898981; }
+.film-glossary .results-head h2 { font-size: 32px; line-height: 1.15; letter-spacing: -1px; font-weight: 350; }
+.film-glossary .res-count { margin-left: 12px; font-size: 14px; letter-spacing: 0; color: #87877f; vertical-align: middle; }
+.film-glossary .sort { display: flex; align-items: center; gap: 12px; font-size: 13px; color: #676760; }
+.film-glossary .filters { display: none; justify-content: space-between; padding-bottom: 10px; margin-bottom: 14px; border-bottom: 1px solid #e2e2dc; font-size: 13px; color: #77776e; }
+.film-glossary .filters u { display: flex; align-items: center; gap: 7px; color: #9b5e3c; }
+.film-glossary .q .filters { display: flex; }
+.film-glossary .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.film-glossary .grid-found, .film-glossary .q .grid-first { display: none; }
+.film-glossary .q .grid-found { display: grid; }
+.film-glossary .term-card { display: flex; flex-direction: column; min-width: 0; padding: 18px 20px 16px; border: 1px solid #c9c6bf; background: #fff; box-shadow: 0 2px 0 #efede9; }
+.film-glossary .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.film-glossary .card-top p { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #89897f; }
+.film-glossary .card-top .ic { color: #b08668; }
+.film-glossary .term-card h3 { width: fit-content; margin-bottom: 6px; font-size: 28px; line-height: 1.13; letter-spacing: -.9px; font-weight: 450; }
+.film-glossary .term-card .say { width: fit-content; margin-bottom: 8px; font-size: 15px; line-height: 1.5; letter-spacing: .25px; color: #77766f; }
+.film-glossary .term-card small { font-size: 10px; letter-spacing: .7px; color: #9a968c; }
+.film-glossary .term-card .tr { display: flex; align-items: baseline; gap: 8px; width: fit-content; margin-bottom: 12px; font-size: 17px; font-weight: 500; line-height: 1.4; color: var(--violet); }
+.film-glossary .term-card .def { margin-bottom: 16px; font-size: 15.5px; line-height: 1.5; font-weight: 300; color: #5f5f58; }
+.film-glossary .card-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 12px; border-top: 1px solid #e5e1da; color: #a2653e; }
+.film-glossary .card-bottom > span { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #8a8a80; }
+.film-glossary .card-bottom em { display: inline-flex; align-items: center; gap: 4px; padding-left: 8px; border-left: 1px solid #ddd5ca; font-size: 10.5px; font-style: normal; color: #9d6745; }
+.film-glossary .bars { display: inline-flex; gap: 3px; }
+.film-glossary .bars i { width: 5px; height: 11px; border-radius: 1px; background: #e0dcd5; }
+.film-glossary .bars i:first-child { background: #aa7955; }
+
+/* ---------- The handout studio ---------- */
+.film-glossary .veil { position: absolute; inset: 0; z-index: 3; background: rgba(0, 0, 0, .5); opacity: 0; transition: opacity .3s; }
+.film-glossary .studio-on .veil { opacity: 1; }
+.film-glossary .studio { position: absolute; inset: 12px; z-index: 4; display: flex; flex-direction: column; overflow: hidden; background: #fff; box-shadow: 0 20px 120px rgba(0, 0, 0, .4); font-family: "Manrope", sans-serif; opacity: 0; }
+.film-glossary .st-top { flex: none; display: flex; align-items: flex-start; justify-content: space-between; height: 62px; padding: 10px 18px; border-bottom: 1px solid #e4e1dd; }
+.film-glossary .st-title { font-size: 22px; font-weight: 750; letter-spacing: -.5px; line-height: 1.2; }
+.film-glossary .st-desc { font-size: 12.5px; color: #626262; }
+.film-glossary .st-close { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #dadad3; }
+.film-glossary .st-saved { flex: none; display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 18px; border-bottom: 1px solid #ddd; background: #faf9fc; font-size: 12px; color: var(--violet); }
+.film-glossary .st-saved b { font-weight: 600; }
+.film-glossary .st-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 380px minmax(0, 1fr); }
+.film-glossary .st-controls { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid #e4e1dd; }
+.film-glossary .st-fields { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 11px; padding: 14px 16px; }
+.film-glossary .st-fields > * { flex: none; }
+.film-glossary .st-fields.picker, .film-glossary .picking .st-fields.settings { display: none; }
+.film-glossary .picking .st-fields.picker { display: flex; }
+.film-glossary .st-label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 550; }
+.film-glossary .st-input { padding: 8px 9px; border: 1px solid #c7c1ba; font-size: 13px; font-weight: 400; }
+.film-glossary .st-input.ph { color: #9a958e; }
+.film-glossary .studio .btn { width: 100%; min-height: 38px; padding: 8px 12px; font-size: 13px; }
+.film-glossary .studio .btn.line { color: #725238; }
+.film-glossary .studio .check { font-size: 12.5px; }
+.film-glossary .studio .check .switch { background: #d9d5cf; border-color: #b9b2a9; }
+.film-glossary .mix .mix-toggle .switch { background: #b67a52; border-color: #d0a284; }
+.film-glossary .st-note { font-size: 11.5px; color: #666; }
+.film-glossary .st-selection > p { margin-bottom: 4px; font-size: 12.5px; color: #666; }
+.film-glossary .sel-row { display: none; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #e4e1dd; font-size: 12.5px; }
+.film-glossary .sel-row.on { display: flex; }
+.film-glossary .pk-selected { padding-bottom: 11px; border-bottom: 1px solid #d8d2cb; }
+.film-glossary .studio h4 { margin: 0 0 8px; font-size: 12.5px; font-weight: 650; }
+.film-glossary .pk-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.film-glossary .pk-chip { display: none; align-items: center; gap: 6px; min-height: 30px; padding: 5px 8px; border: 1px solid #c8c9c2; background: #f3f3f0; color: #252a23; font-size: 12px; animation: gl-pop .35s cubic-bezier(.22, 1, .36, 1); }
+.film-glossary .pk-chip.on { display: inline-flex; }
+.film-glossary .gone { display: none !important; }
+.film-glossary .pk-available { display: flex; flex-direction: column; gap: 8px; }
+.film-glossary .pk-available h4 { margin: 0; }
+.film-glossary .pk-search, .film-glossary .pk-select { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 10px; border: 1px solid #c7c1ba; font-size: 12.5px; color: #8b867f; }
+.film-glossary .pk-select { justify-content: space-between; color: #25231f; }
+.film-glossary .pk-words { display: flex; flex-direction: column; gap: 5px; }
+.film-glossary .pk-word { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border: 1px solid #dedad4; }
+.film-glossary .pk-word strong { display: block; font-size: 12.5px; font-weight: 650; line-height: 1.25; }
+.film-glossary .pk-word small { display: block; font-size: 11px; line-height: 1.25; color: #666; }
+.film-glossary .st-export { flex: none; padding: 12px 16px; border-top: 1px solid #e4e1dd; }
+.film-glossary .st-export p { margin-top: 6px; font-size: 11px; color: #666; }
+.film-glossary .pdf-btn.off { opacity: .4; }
+.film-glossary .st-preview { display: flex; flex-direction: column; min-height: 0; background: #f5f4f2; }
+.film-glossary .pv-bar { flex: none; display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 16px; border-bottom: 1px solid #d5d1cb; background: #eeece9; font-size: 12px; color: #57524d; }
+.film-glossary .pv-zoom { display: flex; align-items: center; gap: 4px; }
+.film-glossary .pv-zoom i, .film-glossary .pv-zoom b { display: grid; place-items: center; min-width: 30px; height: 30px; border: 1px solid #c9c4bd; background: #fff; color: #25231f; font-size: 11px; font-weight: 500; font-style: normal; }
+.film-glossary .pv-zoom b { margin-left: 4px; padding: 0 9px; border-color: #8977bf; color: var(--violet); }
+.film-glossary .pv-zoom output { min-width: 44px; text-align: center; }
+.film-glossary .pv-pages { flex: 1; display: flex; flex-direction: column; align-items: center; padding-top: 8px; }
+.film-glossary .pv-cap { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 11px; color: #57524d; }
+
+/* The A4 page. --u is one printed pixel of the 794 x 1123 sheet. */
+.film-glossary .paper { position: relative; flex: none; width: calc(var(--u) * 794); height: calc(var(--u) * 1123); overflow: hidden; background: linear-gradient(126deg, #f38230 8%, #f6b5b5 38%, #b6a4e4 68%, #493999 100%); box-shadow: 0 10px 30px -12px rgba(30, 20, 60, .55); font-family: "Manrope", sans-serif; color: #000; }
+.film-glossary .st-paper { --u: .414px; }
+.film-glossary .pdf-paper { --u: .76px; }
+.film-glossary .p-head { position: absolute; left: 0; right: 0; top: 0; height: calc(var(--u) * 115); display: grid; place-items: center; padding-bottom: calc(var(--u) * 6); background: linear-gradient(100deg, #000 42%, #2d235e 100%); color: #fff; }
+.film-glossary .p-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u) * 6); background: linear-gradient(90deg, #f38230, #ff6f6f 50%, #493999); }
+.film-glossary .p-head b { font-size: calc(var(--u) * 34); font-weight: 800; letter-spacing: -.02em; }
+.film-glossary .p-sheet { position: absolute; left: calc(var(--u) * 32); right: calc(var(--u) * 32); top: calc(var(--u) * 127); bottom: calc(var(--u) * 72); padding: calc(var(--u) * 16) calc(var(--u) * 16) 0; background: rgba(255, 255, 255, .93); }
+.film-glossary .p-foot { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--u) * 59); background: rgba(22, 14, 49, .78); }
+.film-glossary .p-focus { position: absolute; left: 0; right: 0; top: 0; height: 64%; }
+.film-glossary .pdf-paper .p-focus { height: calc(var(--u) * 800); }
+.film-glossary .p-term { display: none; padding-bottom: calc(var(--u) * 12); margin-bottom: calc(var(--u) * 14); border-bottom: calc(var(--u) * 1) solid #d6cddd; animation: gl-pop .4s cubic-bezier(.22, 1, .36, 1); }
+.film-glossary .p-term.on { display: block; }
+.film-glossary .p-term b { display: block; width: fit-content; font-size: calc(var(--u) * 25); font-weight: 800; line-height: 1.28; }
+.film-glossary .p-term em { display: block; margin: calc(var(--u) * 3) 0 calc(var(--u) * 6); font-size: calc(var(--u) * 16); font-weight: 500; font-style: normal; line-height: 1.28; color: var(--violet); }
+.film-glossary .p-term p { width: fit-content; font-size: calc(var(--u) * 17); line-height: 1.32; color: #202020; }
+.film-glossary .d-sv, .film-glossary .mix .d-en { display: none; }
+.film-glossary .mix .d-sv { display: inline; }
+@keyframes gl-pop { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* The PDF, opened beside the glossary */
+.film-glossary .pdf-view { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; background: #3a3836; transform: translateY(102%); transition: transform .6s cubic-bezier(.22, 1, .36, 1); }
+.film-glossary .pdf .pdf-view { transform: none; }
+.film-glossary .pdf-bar { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 46px; padding: 0 22px; background: #262423; color: #e9e5e0; font: 500 14px "Manrope", sans-serif; }
+.film-glossary .pdf-bar b { font-weight: 500; }
+.film-glossary .pdf-tools { display: flex; align-items: center; justify-content: flex-end; gap: 18px; }
+.film-glossary .pdf-stage { flex: 1; min-height: 0; display: flex; justify-content: center; padding-top: 22px; overflow: hidden; }
+
+/* Recap */
+.film-glossary .steps { display: flex; gap: 44px; margin-bottom: 66px; }
+.film-glossary .step { display: flex; align-items: center; gap: 22px; padding: 22px 38px 22px 26px; border: 1.5px solid #a48570; background: #1a1816; box-shadow: 6px 6px 0 #6f5240; font: 350 58px/1 var(--inter); letter-spacing: -.03em; opacity: 0; }
+.film-glossary .step i { display: grid; place-items: center; color: var(--copper); }
+.film-glossary .step b { font-weight: inherit; }
+.film-glossary .step u { text-decoration: none; color: var(--copper); }
+.film-glossary .endcard .headline { font-weight: 300; }

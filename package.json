@@ -12,6 +12,9 @@
     "publish:novo": "bash scripts/publish-novo.sh",
     "voice:novo": "npm --prefix applications/novo run voice",
     "voice:work": "node work/scripts/generate-voice.mjs",
-    "publish:work": "bash scripts/publish-work.sh"
+    "publish:work": "bash scripts/publish-work.sh",
+    "voice:videos": "node videos/scripts/voice.mjs",
+    "render:video": "node videos/scripts/render.mjs",
+    "render:videos": "bash videos/scripts/render-all.sh"
   }
 }

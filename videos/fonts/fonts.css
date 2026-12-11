@@ -1,0 +1,9 @@
+/* Open-licence fonts (SIL OFL), vendored so the renderer never depends on the network.
+   Latin subset only. There are no system or emoji fonts on the render host:
+   draw icons as inline SVG and keep to plain Latin text. */
+@font-face { font-family: "Manrope"; src: url("manrope-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-display: block; }
+@font-face { font-family: "Inter"; src: url("inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "JetBrains Mono"; src: url("jetbrains-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 100 800; font-display: block; }
+@font-face { font-family: "Space Mono"; src: url("space-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Space Mono"; src: url("space-mono-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: block; }
+@font-face { font-family: "Press Start 2P"; src: url("press-start-2p-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: block; }

@@ -1,0 +1,89 @@
+/* Shared look of the explainer series. Each film adds films/<id>.css for its own interface. */
+@import url("fonts/fonts.css");
+
+:root { --sans: "Manrope", sans-serif; --mono: "JetBrains Mono", monospace; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: #0c0d10; overflow: hidden; }
+body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+
+/* The 1920x1080 canvas. In the browser it is scaled to fit; the renderer shows it 1:1. */
+.stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; overflow: hidden; transform: translate(-50%, -50%) scale(var(--fit, 1)); color: var(--ink); background: var(--bg-1); }
+.stage * { box-sizing: border-box; }
+.stage h1, .stage h2, .stage h3, .stage h4, .stage p { margin: 0; }
+.stage button { border: 0; font: inherit; color: inherit; }
+
+.backdrop { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 75% at 50% 42%, var(--bg-1) 0%, var(--bg-1) 30%, var(--bg-2) 100%); }
+.blob { position: absolute; border-radius: 50%; opacity: .5; }
+.blob.b1 { left: -260px; top: -300px; width: 1000px; height: 1000px; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 34%, transparent) 0%, transparent 68%); animation: drift1 26s ease-in-out infinite alternate; }
+.blob.b2 { right: -340px; bottom: -420px; width: 1200px; height: 1200px; background: radial-gradient(circle, color-mix(in srgb, var(--accent-2) 30%, transparent) 0%, transparent 68%); animation: drift2 31s ease-in-out infinite alternate; }
+.blob.b3 { left: 46%; top: 30%; width: 700px; height: 700px; opacity: .28; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 26%, transparent) 0%, transparent 66%); animation: drift1 37s ease-in-out infinite alternate-reverse; }
+@keyframes drift1 { to { transform: translate(220px, 140px) scale(1.12); } }
+@keyframes drift2 { to { transform: translate(-260px, -120px) scale(.92); } }
+.gridlines { position: absolute; inset: 0; opacity: .5; background-image: radial-gradient(color-mix(in srgb, var(--ink) 16%, transparent) 1.2px, transparent 1.6px); background-size: 38px 38px; -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, transparent 30%, #000 100%); mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, transparent 30%, #000 100%); }
+
+.scenes, .scene, .cam, .overlay { position: absolute; inset: 0; }
+.cam { transform-origin: 0 0; }
+.overlay { pointer-events: none; z-index: 20; }
+
+/* ---------- Frame furniture ---------- */
+.hud { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+.hud-brand, .hud-num { padding: 9px 16px; border-radius: 999px; background: color-mix(in srgb, var(--bg-1) 86%, transparent); }
+.hud-brand { position: absolute; left: 40px; top: 32px; display: flex; align-items: center; gap: 12px; font: 600 15px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 62%, transparent); }
+.hud-brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.hud-brand b { font-weight: 700; color: var(--ink); }
+.hud-brand span::before { content: "/"; margin-right: 12px; opacity: .45; }
+.hud-num { position: absolute; right: 40px; top: 32px; font: 600 15px var(--mono); letter-spacing: .14em; color: color-mix(in srgb, var(--ink) 62%, transparent); }
+.hud-progress { position: absolute; left: 54px; right: 54px; bottom: 34px; display: flex; gap: 8px; height: 4px; }
+.hud-progress i { flex: 1 1 0; overflow: hidden; border-radius: 2px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.hud-progress u { display: block; width: 0; height: 100%; background: var(--ink); }
+
+.caption { position: absolute; left: 0; right: 0; bottom: 64px; z-index: 31; width: fit-content; max-width: 1500px; margin-inline: auto; padding: 14px 30px 16px; border-radius: 20px; background: rgba(12, 14, 20, .88); color: #fff; font: 600 31px/1.3 var(--sans); letter-spacing: -.01em; text-align: center; white-space: nowrap; opacity: 0; box-shadow: 0 18px 40px -22px rgba(0, 0, 0, .7); }
+.caption.on { opacity: 1; }
+.caption span { opacity: .38; transition: opacity .16s; }
+.caption span.said { opacity: 1; }
+
+.cursor { position: absolute; left: -4px; top: -3px; z-index: 40; width: 38px; height: 38px; opacity: 0; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, .35)); }
+.click-ring { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border: 4px solid var(--accent); border-radius: 50%; opacity: 0; }
+.focus-ring { position: absolute; border: 4px solid var(--accent); box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 22%, transparent); opacity: 0; }
+.pressed { filter: brightness(.9); }
+
+.callout { position: absolute; display: flex; align-items: center; gap: 12px; padding: 13px 22px 14px 18px; border-radius: 999px; background: #0c0e14; color: #fff; font: 600 24px/1.2 var(--sans); letter-spacing: -.01em; white-space: nowrap; box-shadow: 0 20px 36px -18px rgba(0, 0, 0, .65); }
+.callout i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 35%, transparent); }
+.callout.right { transform: translate(0, -50%); transform-origin: 0 50%; }
+.callout.left { transform: translate(-100%, -50%); transform-origin: 100% 50%; }
+.callout.top { transform: translate(-50%, -100%); transform-origin: 50% 100%; }
+.callout.bottom { transform: translate(-50%, 0); transform-origin: 50% 0; }
+.callout.light { background: #fff; color: #0c0e14; }
+
+/* ---------- Building blocks every film can use ---------- */
+.center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.kicker { font: 600 20px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 58%, transparent); }
+.headline { font-size: 118px; font-weight: 600; letter-spacing: -.05em; line-height: 1.02; }
+.headline.md { font-size: 86px; }
+.headline em, .subhead em, .topline em { font-style: normal; color: var(--accent); }
+.headline .w, .subhead .w, .topline .w { display: inline-block; }
+.subhead { font-size: 44px; font-weight: 500; letter-spacing: -.03em; line-height: 1.2; color: color-mix(in srgb, var(--ink) 74%, transparent); }
+/* A one-line title above the interface. */
+.topline { position: absolute; z-index: 5; left: 0; right: 0; top: 96px; text-align: center; font-size: 50px; font-weight: 600; letter-spacing: -.04em; line-height: 1.1; }
+.step-chip { display: inline-flex; align-items: center; gap: 12px; padding: 9px 20px 10px 10px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); font: 700 19px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.step-chip b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 17px; letter-spacing: 0; }
+
+/* Browser-style window (kit.browser). The body is the recreated interface. */
+.win { position: absolute; left: 50%; top: 190px; width: 1480px; height: 720px; margin-left: -740px; display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; background: #fff; color: #111; box-shadow: 0 70px 120px -50px rgba(10, 14, 26, .6), 0 0 0 1.5px rgba(10, 14, 26, .1); }
+.win-bar { flex: none; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px; background: #eceef2; border-bottom: 1.5px solid rgba(10, 14, 26, .08); }
+.win-bar i { width: 14px; height: 14px; border-radius: 50%; background: #d5d8df; }
+.win-url { margin: 0 auto; min-width: 520px; padding: 7px 22px; border-radius: 10px; background: #fff; color: #5d6473; font: 500 16px var(--mono); text-align: center; }
+.win-body { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.typing::after { content: ""; display: inline-block; width: .08em; height: 1em; margin-left: .06em; vertical-align: -.12em; background: currentColor; animation: caret .9s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+
+/* End card shared by the series. */
+.endcard { gap: 26px; }
+.endcard .headline { font-size: 132px; }
+.end-url { display: inline-flex; align-items: center; gap: 16px; padding: 18px 34px; border-radius: 999px; background: var(--ink); color: var(--bg-1); font: 600 30px var(--mono); letter-spacing: -.01em; }
+.end-url i { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); }
+.end-note { font: 600 19px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 55%, transparent); }
+
+.stage.dark .caption { background: rgba(255, 255, 255, .94); color: #0c0e14; }
+.stage.dark .callout { background: #fff; color: #0c0e14; }
+.stage.dark .cursor path { fill: #fff; stroke: #111; }

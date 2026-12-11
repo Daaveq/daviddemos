@@ -1,0 +1,70 @@
+{
+  "clips": {
+    "intro-1": {
+      "file": "intro-1.mp3",
+      "hash": "c476b280a8bdf0a3-1.12"
+    },
+    "intro-2": {
+      "file": "intro-2.mp3",
+      "hash": "904f3fc4157206a0-1.12"
+    },
+    "language-1": {
+      "file": "language-1.mp3",
+      "hash": "6b2a3d4ccab94b85-1.12"
+    },
+    "app-1": {
+      "file": "app-1.mp3",
+      "hash": "b6fc7367b2200a8e-1.12"
+    },
+    "app-2": {
+      "file": "app-2.mp3",
+      "hash": "268f70644299efc2-1.12"
+    },
+    "app-3": {
+      "file": "app-3.mp3",
+      "hash": "b21afccb4df88830-1.12"
+    },
+    "app-4": {
+      "file": "app-4.mp3",
+      "hash": "00217e78cd3848ba-1.12"
+    },
+    "app-5": {
+      "file": "app-5.mp3",
+      "hash": "9dd806b02eb39d48-1.12"
+    },
+    "app-6": {
+      "file": "app-6.mp3",
+      "hash": "8e95f47e5114896c-1.12"
+    },
+    "app-7": {
+      "file": "app-7.mp3",
+      "hash": "f438f2be5efbf02d-1.12"
+    },
+    "app-8": {
+      "file": "app-8.mp3",
+      "hash": "e2843ffd1f444629-1.12"
+    },
+    "app-9": {
+      "file": "app-9.mp3",
+      "hash": "af8c17a52a69392d-1.12"
+    },
+    "app-10": {
+      "file": "app-10.mp3",
+      "hash": "6868884f2e36eca2-1.12"
+    },
+    "recap-1": {
+      "file": "recap-1.mp3",
+      "hash": "ab74bedd3bf7cd09-1.12"
+    },
+    "recap-2": {
+      "file": "recap-2.mp3",
+      "hash": "ce14ced3bc9ab49e-1.12"
+    },
+    "end-1": {
+      "file": "end-1.mp3",
+      "hash": "126e9d09f0991368-1.12"
+    }
+  },
+  "provider": "openai",
+  "tempo": 1.12
+}

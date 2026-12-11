@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Demo explainers</title>
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 48px 5vw 80px; background: #0d0e12; color: #f2f3f5; font-family: "Manrope", sans-serif; -webkit-font-smoothing: antialiased; }
+    h1 { margin: 0 0 8px; font-size: clamp(30px, 4vw, 52px); font-weight: 600; letter-spacing: -.04em; }
+    .lead { max-width: 720px; margin: 0 0 40px; color: #a3a8b4; font-size: 17px; line-height: 1.55; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 34px 28px; }
+    figure { margin: 0; }
+    video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; background: #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08); }
+    figcaption { display: flex; align-items: baseline; gap: 12px; margin-top: 12px; }
+    figcaption b { font-size: 19px; font-weight: 600; letter-spacing: -.02em; }
+    figcaption span { color: #8b90a0; font: 500 12px "JetBrains Mono", monospace; letter-spacing: .1em; text-transform: uppercase; }
+    figcaption a { margin-left: auto; color: #a3a8b4; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>Demo explainers</h1>
+  <p class="lead">Seven demos, ninety seconds each. Every interface is a recreation with invented sample content.</p>
+  <div class="grid" id="grid"></div>
+  <script>
+    const films = [
+      ["stay", "Stay a little", "Apartment sharing"],
+      ["claims", "Claims Copilot", "Insurance claims"],
+      ["storia", "Storia", "Writing workspace"],
+      ["dora", "Dora the GEO Explorer", "AI search visibility"],
+      ["glossary", "AI Glossary", "Workshop tool"],
+      ["campus", "AI Agent Campus", "Interactive concept"],
+      ["capacity", "Capacity", "Time planning"],
+    ];
+    document.getElementById("grid").innerHTML = films
+      .map(([id, name, kind], index) => `<figure><video controls preload="none" poster="out/${id}.jpg" src="out/${id}.mp4"></video><figcaption><b>${name}</b><span>0${index + 1} · ${kind}</span><a href="out/${id}.mp4" download>Download</a></figcaption></figure>`)
+      .join("");
+  </script>
+</body>
+</html>
