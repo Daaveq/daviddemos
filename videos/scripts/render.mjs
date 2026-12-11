@@ -45,7 +45,7 @@ const outDir = join(root, "out");
 mkdirSync(join(outDir, "shots"), { recursive: true });
 
 /* ---------- A tiny static server for the videos folder ---------- */
-const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".mp3": "audio/mpeg", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".mp3": "audio/mpeg", ".flac": "audio/flac", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp" };
 let upload = null;
 const server = createServer((request, response) => {
   const path = decodeURIComponent(new URL(request.url, "http://x").pathname);
@@ -90,6 +90,7 @@ if (!(await page.evaluate(() => Boolean(window.explainer)))) {
 }
 const report = await page.evaluate(() => window.explainer.report());
 const cdp = await page.context().newCDPSession(page);
+// Stills are JPEG; film frames are lossless PNG so the only lossy step is the final encode.
 const grab = async (format = "jpeg") => Buffer.from((await cdp.send("Page.captureScreenshot", { format, quality: 94, optimizeForSpeed: true })).data, "base64");
 const finish = async (code = 0) => {
   if (problems.length) console.error(`Page problems:\n  ${[...new Set(problems)].join("\n  ")}`);
@@ -135,14 +136,15 @@ const to = Math.min(Number(option("to", report.duration)), report.duration);
 const partial = from > 0 || to < report.duration;
 const name = option("name", id);
 const silent = join(outDir, `${name}.video.mp4`);
-const encoder = spawn(ffmpeg, ["-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", String(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", silent], { stdio: ["pipe", "inherit", "inherit"] });
+const encoder = spawn(ffmpeg, // CRF 14 with the slow preset is visually lossless for flat interface graphics; bt709 tags keep colours right in players.
+  ["-y", "-loglevel", "error", "-f", "image2pipe", "-c:v", "png", "-framerate", String(FPS), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", process.env.CRF || "14", "-tune", "animation", "-pix_fmt", "yuv420p", "-vf", "scale=in_range=full:out_range=tv:out_color_matrix=bt709", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-movflags", "+faststart", silent], { stdio: ["pipe", "inherit", "inherit"] });
 const encoded = new Promise((resolve) => encoder.on("close", resolve));
 const first = Math.round(from * FPS);
 const last = Math.round(to * FPS);
 const began = Date.now();
 for (let frame = first; frame < last; frame += 1) {
   await page.evaluate((t) => window.explainer.seek(t), frame / FPS);
-  const image = await grab();
+  const image = await grab("png");
   if (!encoder.stdin.write(image)) await new Promise((resolve) => encoder.stdin.once("drain", resolve));
   if ((frame - first) % 150 === 0) console.log(`${id}: frame ${frame - first}/${last - first} (${((Date.now() - began) / 1000).toFixed(0)}s)`);
 }
@@ -162,7 +164,7 @@ await page.evaluate(async () => {
 const wav = join(outDir, `${id}.wav`);
 writeFileSync(wav, upload);
 const final = join(outDir, `${id}.mp4`);
-await new Promise((resolve) => spawn(ffmpeg, ["-y", "-loglevel", "error", "-i", silent, "-i", wav, "-c:v", "copy", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "44100", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", final], { stdio: "inherit" }).on("close", resolve));
+await new Promise((resolve) => spawn(ffmpeg, ["-y", "-loglevel", "error", "-i", silent, "-i", wav, "-c:v", "copy", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "320k", "-t", String(report.duration), "-movflags", "+faststart", final], { stdio: "inherit" }).on("close", resolve));
 const { rmSync } = await import("node:fs");
 rmSync(silent);
 rmSync(wav);

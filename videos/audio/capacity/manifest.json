@@ -1,82 +1,101 @@
 {
   "clips": {
     "intro-1": {
-      "file": "intro-1.mp3",
-      "hash": "c9554500ab804905-1"
+      "file": "intro-1.flac",
+      "hash": "da8f21674b067c1c-1",
+      "take": 0
     },
     "intro-2": {
-      "file": "intro-2.mp3",
-      "hash": "605bda4c6202a169-1"
+      "file": "intro-2.flac",
+      "hash": "6c36b0c701c03398-1",
+      "take": 0
     },
     "day-1": {
-      "file": "day-1.mp3",
-      "hash": "41ad665b84044d5e-1"
+      "file": "day-1.flac",
+      "hash": "eba2201635b52aa2-1",
+      "take": 0
     },
     "day-2": {
-      "file": "day-2.mp3",
-      "hash": "4d4a0ac1e7f3d950-1"
+      "file": "day-2.flac",
+      "hash": "834aa26d45b07772-1",
+      "take": 0
     },
     "app-1": {
-      "file": "app-1.mp3",
-      "hash": "cd753829d1a64673-1"
+      "file": "app-1.flac",
+      "hash": "e1d85529d96ecfd4-1",
+      "take": 0
     },
     "app-2": {
-      "file": "app-2.mp3",
-      "hash": "631ff070e7236941-1"
+      "file": "app-2.flac",
+      "hash": "07b80a178a4dc230-1",
+      "take": 0
     },
     "app-3": {
-      "file": "app-3.mp3",
-      "hash": "2ee32d3c1ef4d23c-1"
+      "file": "app-3.flac",
+      "hash": "d28de8fa85ba287c-1",
+      "take": 0
     },
     "app-4": {
-      "file": "app-4.mp3",
-      "hash": "5fb6b8e088fde155-1"
+      "file": "app-4.flac",
+      "hash": "99a9dbca74016ae2-1",
+      "take": 0
     },
     "app-5": {
-      "file": "app-5.mp3",
-      "hash": "0079e817c960d70b-1"
+      "file": "app-5.flac",
+      "hash": "3f7b1436109b313a-1",
+      "take": 0
     },
     "app-6": {
-      "file": "app-6.mp3",
-      "hash": "b46fc63e927e845d-1"
+      "file": "app-6.flac",
+      "hash": "c8192a86e79409fb-1",
+      "take": 0
     },
     "app-7": {
-      "file": "app-7.mp3",
-      "hash": "328991683a6e2cd2-1"
+      "file": "app-7.flac",
+      "hash": "edff88833b2181ac-1",
+      "take": 0
     },
     "app-8": {
-      "file": "app-8.mp3",
-      "hash": "e2f5d834bdea7ecc-1"
+      "file": "app-8.flac",
+      "hash": "42533f0140b955e7-1",
+      "take": 0
     },
     "app-9": {
-      "file": "app-9.mp3",
-      "hash": "5c722be492f874be-1"
+      "file": "app-9.flac",
+      "hash": "0c7522fc4fad0be0-1",
+      "take": 0
     },
     "app-10": {
-      "file": "app-10.mp3",
-      "hash": "22c55c3fc538425e-1"
+      "file": "app-10.flac",
+      "hash": "1d0bcf7549cf4f06-1",
+      "take": 0
     },
     "app-11": {
-      "file": "app-11.mp3",
-      "hash": "eb60f0a877b812b3-1"
+      "file": "app-11.flac",
+      "hash": "79e6bfc2c8f57739-1",
+      "take": 0
     },
     "app-12": {
-      "file": "app-12.mp3",
-      "hash": "d29984ea74f02a8f-1"
+      "file": "app-12.flac",
+      "hash": "2e141d87dfb52dac-1",
+      "take": 0
     },
     "recap-1": {
-      "file": "recap-1.mp3",
-      "hash": "f68c865ece4eee52-1"
+      "file": "recap-1.flac",
+      "hash": "e0b3719f851494bf-1",
+      "take": 0
     },
     "recap-2": {
-      "file": "recap-2.mp3",
-      "hash": "ccbea2c30c1a0c0f-1"
+      "file": "recap-2.flac",
+      "hash": "125c52a56707f6bb-1",
+      "take": 0
     },
     "end-1": {
-      "file": "end-1.mp3",
-      "hash": "92fe999a3b4b4713-1"
+      "file": "end-1.flac",
+      "hash": "fc524ded6b458e3f-1",
+      "take": 0
     }
   },
-  "provider": "openai",
+  "provider": "elevenlabs",
   "tempo": 1
 }

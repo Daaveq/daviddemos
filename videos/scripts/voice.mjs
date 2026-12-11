@@ -6,6 +6,7 @@
 //   node videos/scripts/voice.mjs --voices        list the voices on the ElevenLabs account
 //   node videos/scripts/voice.mjs --provider openai   stand-in voice (not David's)
 //   node videos/scripts/voice.mjs claims --tempo 1.08  speak a film a little faster (pitch kept)
+//   node videos/scripts/voice.mjs stay --only app-4,app-9   a new take of just these lines
 //
 // Raw clips are cached in videos/out/voice-raw/, so changing the tempo costs no new requests.
 // Every clip has its leading and trailing silence trimmed. The tempo is remembered per film.
@@ -37,7 +38,7 @@ const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
 const option = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
 const provider = option("provider", "elevenlabs");
-const wanted = args.filter((arg, index) => !arg.startsWith("--") && !["--provider", "--tempo"].includes(args[index - 1]));
+const wanted = args.filter((arg, index) => !arg.startsWith("--") && !["--provider", "--tempo", "--only"].includes(args[index - 1]));
 const ids = (wanted.length ? wanted : readdirSync(join(root, "films")).filter((name) => name.endsWith(".js")).map((name) => name.slice(0, -3))).sort();
 
 const eleven = async (path, init = {}) => {
@@ -48,6 +49,10 @@ const eleven = async (path, init = {}) => {
 
 let speak;
 let signature;
+let extension = "mp3";
+let directed = false; // whether the provider understands audio tags
+const { DIRECTION } = await import("../direction.js");
+const plain = (text) => text.replace(/\[[^\]]*\]\s*/g, "").replace(/\s+/g, " ").trim();
 if (provider === "elevenlabs") {
   if (!process.env.ELEVENLABS_API_KEY) {
     console.error("ELEVENLABS_API_KEY is not set. Put it in videos/.env (git-ignored) as ELEVENLABS_API_KEY=... and run this again.");
@@ -69,17 +74,24 @@ if (provider === "elevenlabs") {
     voiceId = cloned[0].voice_id;
     console.log(`Using cloned voice "${cloned[0].name}".`);
   }
-  const model = process.env.ELEVENLABS_MODEL || "eleven_multilingual_v2";
-  const settings = { stability: 0.5, similarity_boost: 0.8, style: 0.15, use_speaker_boost: true };
-  signature = ["elevenlabs", model, voiceId, JSON.stringify(settings)].join("|");
-  speak = async (text, before, after) =>
+  // eleven_v4 is the newest speech model (checked against the account on 2026-12-11). It
+  // performs audio tags such as [warmly] or [sighs]; see videos/direction.js.
+  const model = process.env.ELEVENLABS_MODEL || "eleven_v4";
+  // Natural speed: the clone is not slowed down. Lower stability gives the tags more range.
+  const settings = { stability: Number(process.env.ELEVENLABS_STABILITY || 0.4), similarity_boost: 0.8, use_speaker_boost: true };
+  // Uncompressed 48 kHz is the best format the Creator plan allows (44.1 kHz WAV needs Pro).
+  const format = process.env.ELEVENLABS_FORMAT || "wav_48000";
+  extension = format.startsWith("mp3") ? "mp3" : "wav";
+  directed = true;
+  signature = ["elevenlabs", model, voiceId, JSON.stringify(settings), format].join("|");
+  speak = async (text, before, after, seed) =>
     Buffer.from(
       await (
-        await eleven(`/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
+        await eleven(`/v1/text-to-speech/${voiceId}?output_format=${format}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           // Neighbouring lines give each short clip the intonation of the whole passage.
-          body: JSON.stringify({ text, model_id: model, voice_settings: settings, previous_text: before || undefined, next_text: after || undefined }),
+          body: JSON.stringify({ text, model_id: model, voice_settings: settings, previous_text: before || undefined, next_text: after || undefined, seed }),
         })
       ).arrayBuffer(),
     );
@@ -118,28 +130,42 @@ for (const id of ids) {
     // First run for this film.
   }
   const lines = film.scenes.flatMap((scene) => (Array.isArray(scene.say) ? scene.say : scene.say ? [scene.say] : []).map((line, index) => ({ key: `${scene.id}-${index + 1}`, text: typeof line === "string" ? line : line.text })));
+  for (const line of lines) {
+    const spoken = directed ? DIRECTION[id]?.[line.key] : null;
+    if (spoken && plain(spoken) !== plain(line.text)) throw new Error(`${id} ${line.key}: direction.js no longer matches the film's line.\n  film:      ${line.text}\n  direction: ${plain(spoken)}`);
+    line.spoken = spoken || line.text;
+  }
+  const only = option("only", "").split(",").filter(Boolean); // regenerate just these lines, with a new take
   const tempo = Number(option("tempo", manifest.provider === provider ? manifest.tempo || 1 : 1));
   const rawDir = join(root, "out", "voice-raw", id);
   mkdirSync(rawDir, { recursive: true });
   let made = 0;
   let cut = 0;
   for (const [index, line] of lines.entries()) {
-    const source = createHash("sha256").update(`${signature}\n${line.text}`).digest("hex").slice(0, 16);
+    const take = manifest.clips[line.key]?.take || 0;
+    const retake = only.includes(line.key);
+    const seed = take + (retake ? 1 : 0);
+    const source = createHash("sha256").update(`${signature}\n${line.spoken}\n${seed}`).digest("hex").slice(0, 16);
     const hash = `${source}-${tempo}`;
-    const file = `${line.key}.mp3`;
+    if (retake) manifest.clips[line.key] = { ...manifest.clips[line.key], hash: "" };
+    const file = `${line.key}.${extension === "wav" ? "flac" : "mp3"}`;
     if (!flag("force") && manifest.clips[line.key]?.hash === hash && existsSync(join(dir, file))) continue;
-    const raw = join(rawDir, `${source}.mp3`);
+    const raw = join(rawDir, `${source}.${extension}`);
     if (flag("force") || !existsSync(raw)) {
       const before = lines.slice(Math.max(0, index - 2), index).map((item) => item.text).join(" ");
       const after = lines.slice(index + 1, index + 2).map((item) => item.text).join(" ");
-      writeFileSync(raw, await speak(line.text, before, after));
+      writeFileSync(raw, await speak(line.spoken, before, after, seed));
       made += 1;
     }
     const trim = "silenceremove=start_periods=1:start_threshold=-48dB:start_silence=0.04";
     const filters = [trim, "areverse", trim, "areverse", ...(tempo !== 1 ? [`atempo=${tempo}`] : [])].join(",");
-    const result = spawnSync(ffmpeg, ["-y", "-loglevel", "error", "-i", raw, "-af", filters, "-c:a", "libmp3lame", "-b:a", "160k", join(dir, file)], { stdio: "inherit" });
+    // Lossless sources stay lossless (FLAC); mp3 sources are re-encoded once at a high bitrate.
+    const codec = file.endsWith(".flac") ? ["-c:a", "flac"] : ["-c:a", "libmp3lame", "-b:a", "192k"];
+    const result = spawnSync(ffmpeg, ["-y", "-loglevel", "error", "-i", raw, "-af", filters, ...codec, join(dir, file)], { stdio: "inherit" });
     if (result.status !== 0) throw new Error(`ffmpeg failed on ${line.key}`);
-    manifest.clips[line.key] = { file, hash };
+    const previous = manifest.clips[line.key]?.file;
+    if (previous && previous !== file) rmSync(join(dir, previous), { force: true });
+    manifest.clips[line.key] = { file, hash, take: seed };
     cut += 1;
   }
   for (const key of Object.keys(manifest.clips)) {

@@ -260,7 +260,7 @@ export default {
     },
     {
       id: "language",
-      dur: 6.4,
+      dur: 6.1,
       say: ["And in a Swedish room, English alone doesn't always land."],
       build(s) {
         const pairs = [

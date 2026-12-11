@@ -140,7 +140,7 @@ export default {
           <h2 class="topline"><span class="step-chip"><b>1</b>Add your brand</span></h2>
           <div class="cam">
             ${browser(
-              "dora · preview",
+              "geo.daviddemos.com",
               `
               ${appHead}
               <div class="do-main">
@@ -425,14 +425,14 @@ export default {
       id: "end",
       dur: "fill",
       min: 6,
-      say: ["Dora isn't public yet. The link is coming soon."],
+      say: ["Dora is live, with an open demo to explore."],
       build(s) {
         s.root.innerHTML = `
           <div class="center endcard">
-            <p class="kicker">AI search visibility</p>
+            <p class="kicker">AI search visibility · live</p>
             <h2 class="headline">Dora the GEO Explorer</h2>
-            <p class="end-url"><i></i>Public link coming soon</p>
-            <p class="end-note">Not public yet</p>
+            <p class="end-url"><i></i>geo.daviddemos.com</p>
+            <p class="end-note">Live · open demo</p>
           </div>`;
         s.in(".kicker", { at: 0.2, from: "fade" });
         s.in(".headline", { at: 0.3, from: "zoom", dur: 0.9 });

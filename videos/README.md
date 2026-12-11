@@ -29,12 +29,17 @@ recreation of each demo's interface, with narration, a synthesised score and sou
     npm run render:video -- stay --check         timings; exit code 2 if the film is not 90.00 s
     npm run render:video -- stay --shot 5,20,40 --sheet
     npm run render:video -- stay                 one film
-    npm run render:videos                        all seven, two at a time (about 15 minutes each on the VPS)
+    npm run render:videos                        all seven, two at a time (about 30 minutes each on the VPS; run it detached)
 
-ElevenLabs needs `ELEVENLABS_API_KEY` (and optionally `ELEVENLABS_VOICE_ID`) in the git-ignored
-`videos/.env`. `audio/<id>/manifest.json` records which provider made the clips.
-After changing the voice, run `--check` for every film: if one runs past 90 s, raise its
-`--tempo` a little (up to about 1.12) or shorten a line.
+ElevenLabs needs `ELEVENLABS_API_KEY` (and `ELEVENLABS_VOICE_ID` if the account has several cloned voices)
+in the git-ignored `videos/.env`. The script uses the `eleven_v4` model at the voice's natural speed and
+asks for uncompressed 48 kHz audio. `direction.js` holds each line again with audio tags
+(`[warmly]`, `[sighs]`, ...) that shape the delivery; captions never show them.
+
+    npm run voice:videos -- stay --only app-4,recap-2   a new take of single lines
+    node videos/scripts/verify-voice.mjs                listen back with speech-to-text (key needs that permission)
+
+After changing the voice, run `--check` for every film: if one runs past 90 s, shorten a pause or a line.
 
 Tools the scripts expect: ffmpeg and playwright-core under `~/tools/ffmpeg/node_modules`, and a
 headless Chromium in `~/.cache/ms-playwright` (override with `EXPLAINER_TOOLS`, `FFMPEG`, `CHROMIUM`).

@@ -553,7 +553,7 @@ export async function createPlayer(film, stage, { voiceBase = `audio/${film.id}/
 
   /* ---------- Sound: narration, score and effects, mixed offline ---------- */
   async function renderAudio() {
-    const rate = 44100;
+    const rate = 48000;
     const ac = new OfflineAudioContext(2, Math.ceil(rate * duration), rate);
     const master = ac.createDynamicsCompressor();
     master.threshold.value = -9;
