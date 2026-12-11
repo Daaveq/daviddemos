@@ -39,7 +39,7 @@ body::before {
     linear-gradient(180deg, rgba(6, 4, 26, .35), rgba(6, 4, 26, .92) 70%),
     url("../assets/world/poster.jpg") center top / cover no-repeat, var(--space);
 }
-#world, .veil { display: none; }
+#world, .veil, .labels { display: none; }
 .loader { display: none; }
 
 .topbar {
@@ -277,6 +277,17 @@ html.has-world body::before { display: none; }
 .has-world.is-loading .intro { opacity: 0; transform: translate(-50%, 10px); }
 .has-world[data-view="screen"] .intro { opacity: 0; transform: translate(-50%, -20px); visibility: hidden; transition: opacity .35s ease, transform .5s ease, visibility 0s .5s; }
 
+.has-world .labels { display: block; position: fixed; inset: 0; z-index: 10; pointer-events: none; opacity: 0; transition: opacity .4s ease; }
+.has-world .labels.is-visible { opacity: 1; }
+.label {
+  position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; text-align: center;
+  padding: 7px 12px 6px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--c) 70%, transparent);
+  background: rgba(10, 7, 34, .78); backdrop-filter: blur(6px);
+  box-shadow: 0 6px 24px -6px var(--c); will-change: transform;
+}
+.labels.is-visible .label { pointer-events: auto; }
+.label b { display: block; font-family: var(--pixel); font-weight: 400; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--c); }
+.label.is-hover, .label:hover { background: color-mix(in srgb, var(--c) 26%, rgba(10, 7, 34, .92)); border-color: var(--c); }
 
 .has-world .dock {
   position: fixed; z-index: 14; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); margin: 0; padding: 0;
