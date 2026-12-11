@@ -21,6 +21,8 @@ export const VILLAGE_COLORS = {
 };
 
 const FOV = 38;
+const SIGN_H = 1.65;     // height of a village sign, in world units
+const SIGN_LIFT = 1.65;  // how far a sign's centre floats above its marker
 const DEFAULT_PHI = 1.1; // camera angle from straight up, in the island view
 const EXPOSURE = 1.1;
 // Lighting is baked in Blender (Cycles) into one lightmap per object; see blender/lib.py.
@@ -349,12 +351,59 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
     marker.scale.set(1, 1.5, 1);
     scene.add(marker);
 
+    // The sign is a real object in the scene (a camera-facing sprite that writes depth),
+    // so nearer signs cover farther ones, buildings can hide it, and it shrinks with distance.
+    const signCanvas = document.createElement("canvas");
+    const signTex = new THREE.CanvasTexture(signCanvas);
+    signTex.colorSpace = THREE.SRGBColorSpace;
+    signTex.anisotropy = 4;
+    const sign = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: signTex, alphaTest: 0.45, alphaToCoverage: true, transparent: false, depthWrite: true, toneMapped: false,
+    }));
+    sign.userData.village = id;
+    sign.userData.aspect = 4;
+    sign.position.copy(anchor);
+    scene.add(sign);
+    pickables.push(sign);
+
     const ground = new THREE.Vector3(anchor.x, 0.35, anchor.z);
     villages[id] = {
-      id, anchor, marker, ground, hover: 0,
+      id, anchor, marker, ground, hover: 0, sign, signCanvas, signTex,
       screen: { corners: [c.tl, c.tr, c.br, c.bl], center, right, up, normal, w, h, aspect: w / h },
     };
   }
+
+  const drawSigns = () => {
+    for (const id of VILLAGE_IDS) {
+      const v = villages[id];
+      const cv = v.signCanvas;
+      const text = id.toUpperCase();
+      const font = '54px "Press Start 2P", monospace';
+      let ctx = cv.getContext("2d");
+      ctx.font = font;
+      const w = Math.ceil(ctx.measureText(text).width) + 96;
+      cv.width = w;
+      cv.height = 128;
+      ctx = cv.getContext("2d");
+      ctx.clearRect(0, 0, w, 128);
+      ctx.beginPath();
+      ctx.roundRect(5, 5, w - 10, 118, 30);
+      ctx.fillStyle = "#0d0a2b";
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = VILLAGE_COLORS[id];
+      ctx.stroke();
+      ctx.font = font;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = VILLAGE_COLORS[id];
+      ctx.fillText(text, w / 2, 68);
+      v.sign.userData.aspect = w / 128;
+      v.signTex.needsUpdate = true;
+    }
+  };
+  drawSigns();
+  document.fonts?.ready.then(drawSigns);
 
   const redrawScreens = (t) => {
     for (const id of VILLAGE_IDS) {
@@ -549,6 +598,10 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
     return Math.max(74, fitW) * fitScale * orbit.zoom;
   }
 
+  // Signs are sized for the default camera distance; when the camera has to stand further
+  // back to fit the window (narrow or short screens) they grow to stay readable.
+  const signScale = () => clamp(orbitRadius() / orbit.zoom / 74, 1, 1.8);
+
   // Frame the island inside a band of the window: its signs stay below topPx (the title
   // block), its grassy edge above rimPx (the village buttons) and the rock tip above tipPx.
   // Works for every rotation, because the signs are tested all the way round.
@@ -560,7 +613,7 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
     for (const id of VILLAGE_IDS) {
       const a = villages[id].anchor;
       signR = Math.max(signR, Math.hypot(a.x, a.z));
-      signY = Math.max(signY, a.y + 0.35);
+      signY = Math.max(signY, a.y + 0.3);
     }
     const py = (x, y, z) => (-fitPoint.set(x, y, z).project(fitCam).y * 0.5 + 0.5) * size.y;
     const zoom = orbit.zoom;
@@ -578,7 +631,7 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
       let rim = -Infinity;
       for (let i = 0; i < 32; i++) {
         const a = (i / 32) * Math.PI * 2;
-        top = Math.min(top, py(Math.cos(a) * signR, signY, Math.sin(a) * signR));
+        top = Math.min(top, py(Math.cos(a) * signR, signY + (SIGN_LIFT + SIGN_H * 0.56) * signScale(), Math.sin(a) * signR));
         rim = Math.max(rim, py(Math.cos(a) * 21.5, 0, Math.sin(a) * 21.5));
       }
       const tip = py(1.4, -25, 0.8);
@@ -720,6 +773,7 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
     raycaster.setFromCamera(ndc, camera);
     const hit = raycaster.intersectObjects(pickables, false)[0];
     if (!hit) return null;
+    if (hit.object.userData.village) return hit.object.userData.village;
     const m = /^(?:Device|Village|Screen)_([a-z]+)/.exec(topName(hit.object));
     if (m) return m[1];
     let best = null;
@@ -859,6 +913,11 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
       v.marker.scale.set(s, s * 1.5, s);
       v.marker.position.y = v.anchor.y + Math.sin(elapsed * 1.6 + v.anchor.x) * 0.28;
       v.marker.rotation.y = elapsed * 0.9;
+      const k = signScale() * (1 + v.hover * 0.1) * (1 - v.markerFade);
+      v.sign.visible = k > 0.03;
+      v.sign.scale.set(SIGN_H * v.sign.userData.aspect * k, SIGN_H * k, 1);
+      v.sign.position.set(v.anchor.x, v.marker.position.y + SIGN_LIFT * signScale(), v.anchor.z);
+      v.sign.material.color.setScalar(1.15 + v.hover * 0.5);
       const sc = screens[id];
       sc.dim += ((dimmed === id ? 1 : 0) - sc.dim) * Math.min(1, dt * 9);
       sc.mesh.material.color.setScalar(sc.lit * (1 + v.hover * 0.35) * (1 - sc.dim * 0.95));
@@ -950,7 +1009,7 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
     setDimmed(id) { dimmed = id; },
     setLayout(fn) { layoutFor = fn; },
     fitIsland,
-    labelPoint(id, out) { return toScreen(villages[id].marker.position, out); },
+    signPoint(id, out) { return toScreen(villages[id].sign.position, out); },
     screenCorners(id) { return villages[id].screen.corners.map((c) => toScreen(c)); },
     /** Fly in from far away when the page first opens. */
     openingShot() {

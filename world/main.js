@@ -1,7 +1,7 @@
 // Page logic: boots the 3D world, glues each HTML "screen" onto its 3D device,
 // and handles navigation between the island and the four villages.
 
-import { VILLAGE_IDS, VILLAGE_COLORS, createWorld, webglAvailable } from "./scene.js";
+import { VILLAGE_IDS, createWorld, webglAvailable } from "./scene.js";
 
 const doc = document.documentElement;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -16,7 +16,6 @@ const loader = $(".loader");
 const loaderBar = $(".loader-bar span");
 const loaderNote = $(".loader-note");
 const deck = $(".deck");
-const labelsEl = $(".labels");
 const sections = Object.fromEntries(VILLAGE_IDS.map((id) => [id, document.getElementById(id)]));
 
 function staticMode(reason) {
@@ -87,30 +86,13 @@ async function boot() {
   world.setLayout(layoutFor);
   // The island is framed between the title block and the village buttons, with room
   // for the signs that float above the villages, whatever the window size.
-  const SIGN_ROOM = 66;   // a sign's height plus its gap above the marker
   const frameIsland = () => {
     const intro = $(".intro");
     const dock = $(".dock");
-    world.fitIsland(intro.offsetTop + intro.offsetHeight + 14 + SIGN_ROOM, dock.offsetTop - 12, window.innerHeight - 6);
+    world.fitIsland(intro.offsetTop + intro.offsetHeight + 18, dock.offsetTop - 12, window.innerHeight - 6);
   };
   frameIsland();
   document.fonts?.ready.then(frameIsland);
-
-  // ---- floating labels over the villages ----
-  const labels = {};
-  for (const id of VILLAGE_IDS) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "label";
-    b.tabIndex = -1;
-    b.dataset.go = id;
-    b.style.setProperty("--c", VILLAGE_COLORS[id]);
-    b.innerHTML = `<b>${TITLES[id]}</b>`;
-    b.addEventListener("pointerenter", () => world.setHover(id));
-    b.addEventListener("pointerleave", () => world.setHover(null));
-    labelsEl.append(b);
-    labels[id] = b;
-  }
 
   // ---- navigation state ----
   let current = null;   // village we are at or heading to
@@ -227,9 +209,6 @@ async function boot() {
     if (brand && current) { e.preventDefault(); go(null); }
   });
   world.onPick((id) => go(id));
-  world.onHover((id) => {
-    for (const k of VILLAGE_IDS) labels[k].classList.toggle("is-hover", k === id);
-  });
   window.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
@@ -255,19 +234,9 @@ async function boot() {
     glass.ty = (e.clientY / window.innerHeight - 0.5) * -10;
   }, { passive: true });
 
-  // ---- every frame: stick labels and the active screen to the 3D scene ----
-  const pt = {};
+  // ---- every frame: stick the active screen to the 3D scene ----
   world.onFrame(() => {
     const st = world.state;
-    const showLabels = st.mode === "world" || (st.mode === "flying" && !st.target && st.progress > 0.55);
-    labelsEl.classList.toggle("is-visible", showLabels && !doc.classList.contains("is-loading"));
-    if (showLabels) {
-      for (const id of VILLAGE_IDS) {
-        world.labelPoint(id, pt);
-        labels[id].style.transform = `translate(-50%, -100%) translate(${pt.x.toFixed(1)}px, ${(pt.y - 26).toFixed(1)}px)`;
-        labels[id].style.visibility = pt.visible ? "visible" : "hidden";
-      }
-    }
     // the screen switches on during the last part of the approach
     if (st.mode === "flying" && st.target && st.progress > 0.8 && shown !== st.target) switchOn(st.target);
     if (shown) {
