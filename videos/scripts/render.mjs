@@ -107,8 +107,9 @@ if (flag("check")) {
     for (const line of scene.lines) console.log(`        ${line.voiced ? "voice" : "est. "} ${line.duration.toFixed(1).padStart(5)}s @ +${(line.start - scene.start).toFixed(1)}  ${line.text}`);
   }
   const words = report.scenes.flatMap((scene) => scene.lines).reduce((sum, line) => sum + line.text.split(/\s+/).length, 0);
-  console.log(`Total ${report.duration.toFixed(2)}s (target 90.00) · ${words} narrated words · ${report.voiced ? "all lines voiced" : "SOME LINES HAVE NO VOICE CLIP (estimated lengths)"}`);
-  await finish(Math.abs(report.duration - 90) > 0.05 ? 2 : 0);
+  const speech = report.scenes.flatMap((scene) => scene.lines).reduce((sum, line) => sum + line.duration, 0);
+  console.log(`Total ${report.duration.toFixed(2)}s (${report.target ? `target ${report.target.toFixed(2)}` : "paced to the voice"}) · ${speech.toFixed(1)}s of speech · ${words} narrated words · ${report.voiced ? "all lines voiced" : "SOME LINES HAVE NO VOICE CLIP (estimated lengths)"}`);
+  await finish(report.target && Math.abs(report.duration - report.target) > 0.05 ? 2 : 0);
 }
 
 if (args.includes("--shot")) {
@@ -169,6 +170,6 @@ const { rmSync } = await import("node:fs");
 rmSync(silent);
 rmSync(wav);
 // A poster for the gallery, taken from the finished file.
-await new Promise((resolve) => spawn(ffmpeg, ["-y", "-loglevel", "error", "-ss", String(option("poster", 20)), "-i", final, "-frames:v", "1", "-q:v", "3", "-vf", "scale=960:-1", join(outDir, `${id}.jpg`)], { stdio: "inherit" }).on("close", resolve));
+await new Promise((resolve) => spawn(ffmpeg, ["-y", "-loglevel", "error", "-ss", String(option("poster", Math.min(20, report.duration / 3))), "-i", final, "-frames:v", "1", "-q:v", "3", "-vf", "scale=960:-1", join(outDir, `${id}.jpg`)], { stdio: "inherit" }).on("close", resolve));
 console.log(`${final}  ${(statSync(final).size / 1e6).toFixed(1)} MB  ${report.voiced ? "" : "(no narration clips yet)"}  ${((Date.now() - began) / 1000).toFixed(0)}s`);
 await finish();

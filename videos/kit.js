@@ -644,6 +644,8 @@ export async function createPlayer(film, stage, { voiceBase = `audio/${film.id}/
     report: () => ({
       id: film.id,
       duration,
+      // Films with a fill scene aim for TOTAL; the others are as long as their narration.
+      target: fill ? TOTAL : null,
       voiced: scenes.every((scene) => scene.lines.every((line) => line.clip)),
       scenes: scenes.map((scene) => ({
         id: scene.def.id,

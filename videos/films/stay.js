@@ -40,10 +40,12 @@ export default {
   bg: ["#f7f2e1", "#e3dcc2"],
   ink: "#2c352e",
   score: { bpm: 100, transpose: 0 },
+  // Paced to the voice: every action hangs off a narration cue and there is no fill
+  // scene, so the film is as long as the narration needs (about 65 s), not a fixed 90.
   scenes: [
     {
       id: "intro",
-      dur: 9.5,
+      dur: 0,
       music: 0,
       say: ["Sophie and I have two apartments. One in Stockholm, and one in Amsterdam.", "And a group of friends who love to visit."],
       build(s) {
@@ -56,16 +58,16 @@ export default {
               <div class="home-chip amsterdam"><i class="sprite amsterdam"></i><div><b>SOPHIE.HOME</b><span>Amsterdam</span></div></div>
             </div>
           </div>`;
-        s.in(".kicker", { at: 0.2, from: "fade" });
-        s.in(splitWords(s.$(".headline")), { at: 0.45, stagger: 0.12, dur: 0.8 });
-        s.in(".home-chip.stockholm", { at: s.cue(0) + 2.4, from: "pop" }).sfx("pop", s.cue(0) + 2.4);
-        s.in(".home-chip.amsterdam", { at: s.cue(0) + 3.9, from: "pop" }).sfx("pop", s.cue(0) + 3.9);
-        s.anim(".homes", [{ translate: "0 0" }, { translate: "0 -8px" }, { translate: "0 0" }], { at: s.cue(1), dur: 1.6, ease: "ease-in-out" });
+        s.in(".kicker", { at: 0.1, from: "fade", dur: 0.4 });
+        s.in(splitWords(s.$(".headline")), { at: 0.2, stagger: 0.09, dur: 0.6 });
+        s.in(".home-chip.stockholm", { at: s.cue(0) + 2, from: "pop", dur: 0.45 }).sfx("pop", s.cue(0) + 2);
+        s.in(".home-chip.amsterdam", { at: s.cue(0) + 3.2, from: "pop", dur: 0.45 }).sfx("pop", s.cue(0) + 3.2);
+        s.anim(".homes", [{ translate: "0 0" }, { translate: "0 -8px" }, { translate: "0 0" }], { at: s.cue(1), dur: 1.2, ease: "ease-in-out" });
       },
     },
     {
       id: "chat",
-      dur: 9.5,
+      dur: 0,
       say: ["Which used to mean a lot of messages.", "Are you home that week? Is the place free? Can we stay?"],
       build(s) {
         const bubbles = [
@@ -80,30 +82,33 @@ export default {
         s.root.innerHTML = `
           <h2 class="topline">It used to be <em>a group chat.</em></h2>
           <div class="chat">${bubbles.map(([side, text]) => `<p class="bub ${side}">${text}</p>`).join("")}</div>`;
-        s.in(".topline", { at: 0.1 });
-        const start = s.cue(0) + 0.5;
+        s.in(".topline", { at: 0.05, dur: 0.5 });
+        // The pile grows through both lines and is complete just before the scene ends.
+        const start = s.cue(0) + 0.25;
+        const gap = (s.cueEnd(1) - 0.5 - start) / (bubbles.length - 1);
         s.$$(".bub").forEach((bubble, index) => {
-          const at = start + index * 0.92;
+          const at = start + index * gap;
           s.cls(bubble, "on", at).sfx(index % 2 ? "soft" : "pop", at);
         });
       },
     },
     {
       id: "app",
-      dur: 54,
+      dur: 0,
+      tail: 0.7,
       music: 2,
       say: [
         "So I built Stay a little. One page, two calendars, synced with our own Google calendars.",
-        { text: "Friends get in with a code.", after: 6.2 },
-        { text: "Each home has its own calendar.", after: 4.4 },
-        { text: "Green nights are free.", after: 2.6 },
-        { text: "Grey means the host is home, but you can still stay.", after: 2.6 },
-        { text: "And blue means we're both in town, so come hang out.", after: 3.6 },
-        { text: "To book, pick a check-in and a check-out.", after: 4.4 },
-        { text: "Add your name and how many are coming, and send the request.", after: 4 },
-        { text: "The nights turn yellow while they wait.", after: 5.6 },
-        { text: "Then Sophie and I both get asked. The stay is only confirmed when we've both said yes.", after: 3.2 },
-        { text: "After that, you get a welcome note with what you need for the stay.", after: 6.6 },
+        "Friends get in with a code.",
+        "Each home has its own calendar.",
+        "Green nights are free.",
+        "Grey means the host is home, but you can still stay.",
+        "And blue means we're both in town, so come hang out.",
+        "To book, pick a check-in and a check-out.",
+        "Add your name and how many are coming, and send the request.",
+        "The nights turn yellow while they wait.",
+        "Then Sophie and I both get asked. The stay is only confirmed when we've both said yes.",
+        "After that, you get a welcome note with what you need for the stay.",
       ],
       build(s) {
         s.root.innerHTML = `
@@ -158,40 +163,43 @@ export default {
             )}
           </div>`;
 
-        const [gate, people, calendar, green, grey, blue, pick, form, pending, approve, note] = Array.from({ length: 11 }, (_, index) => s.cue(index));
+        const [, people, calendar, green, grey, blue, pick, form, pending, approve, note] = Array.from({ length: 11 }, (_, index) => s.cue(index));
         const day = (number, home = "stockholm") => s.$(`.cal.${home} [data-day="${number}"]`);
         const chip = (number, text, at) => s.swap(".topline", `<span class="step-chip"><b>${number}</b>${text}</span>`, at);
+        // A label stays up for as long as its line is spoken.
+        const point = (number, text, line) => {
+          const dur = s.cueEnd(line) - s.cue(line) - 0.05;
+          s.callout(day(number), text, { at: s.cue(line) + 0.05, dur, side: "right" });
+          s.ring(day(number), { at: s.cue(line) + 0.05, dur, pad: 6, radius: 4 });
+        };
 
-        // 1. The gate.
-        s.in(".topline", { at: 0.2 });
-        s.in(".win", { at: 0.15, from: "zoom", dur: 1 }).sfx("whoosh", 0.15);
-        s.cursor(".field.code", { at: people - 0.4, dur: 0.8, ax: 0.2 });
-        s.cls(".field.code", "focus", people + 0.4);
-        s.type(".field.code span", "••••••••", { at: people + 0.5, cps: 9 });
-        s.cursor(".gate-btn", { at: people + 1.7, dur: 0.6 });
-        s.at(people + 2.4, () => s.$(".win").classList.add("open"));
-        s.sfx("done", people + 2.4);
-        s.in(".cal", { at: people + 2.5, stagger: 0.14, dur: 0.8 });
-        s.cursorHide(people + 2.8);
+        // 1. The gate: typed and opened while "Friends get in with a code" is said.
+        s.in(".topline", { at: 0.1, dur: 0.5 });
+        s.in(".win", { at: 0.1, from: "zoom", dur: 0.8 }).sfx("whoosh", 0.1);
+        s.cursor(".field.code", { at: people - 0.7, dur: 0.55, ax: 0.2 });
+        s.cls(".field.code", "focus", people - 0.15);
+        s.type(".field.code span", "••••••••", { at: people - 0.1, cps: 16 });
+        s.cursor(".gate-btn", { at: people + 0.45, dur: 0.4 });
+        s.at(people + 0.85, () => s.$(".win").classList.add("open"));
+        s.sfx("done", people + 0.85);
+        s.in(".cal", { at: people + 0.9, stagger: 0.1, dur: 0.6 });
+        s.cursorHide(people + 1);
 
-        // 2. Reading the calendar.
-        chip(2, "Read the calendar", calendar - 0.3);
-        s.camera(".cal.stockholm .cal-days", { at: calendar + 0.3, dur: 1.4, scale: 1.55, ax: 0.42, ay: 0.52 });
-        s.callout(day(10), "Free night", { at: green + 0.1, dur: 2.2, side: "right" });
-        s.ring(day(10), { at: green + 0.1, dur: 2.2, pad: 6, radius: 4 });
-        s.callout(day(9), "Host is home. Still bookable.", { at: grey + 0.2, dur: 3.1, side: "right" });
-        s.ring(day(9), { at: grey + 0.2, dur: 3.1, pad: 6, radius: 4 });
-        s.callout(day(14), "Both hosts in town", { at: blue + 0.2, dur: 3, side: "right" });
-        s.ring(day(14), { at: blue + 0.2, dur: 3, pad: 6, radius: 4 });
+        // 2. Reading the calendar: one colour per line.
+        chip(2, "Read the calendar", calendar - 0.2);
+        s.camera(".cal.stockholm .cal-days", { at: calendar + 0.3, dur: 1, scale: 1.55, ax: 0.42, ay: 0.52 });
+        point(10, "Free night", 3);
+        point(9, "Host is home. Still bookable.", 4);
+        point(14, "Both hosts in town", 5);
 
-        // 3. Picking nights.
-        chip(3, "Request your nights", pick - 0.4);
-        s.camera(".cal.stockholm", { at: pick - 0.5, dur: 1.2, scale: 1.3, ax: 0.5, ay: 0.5 });
-        s.cursor(day(16), { at: pick + 0.8, dur: 0.8, then: (el) => el.classList.add("selected") });
-        s.text(".cal.stockholm .pick-text", "Check-in 16 March. Now pick a check-out.", pick + 1.6);
+        // 3. Picking nights, on "check-in" and "check-out".
+        chip(3, "Request your nights", pick - 0.1);
+        s.camera(".cal.stockholm", { at: pick + 0.15, dur: 0.8, scale: 1.3, ax: 0.5, ay: 0.5 });
+        s.cursor(day(16), { at: pick + 1, dur: 0.45, then: (el) => el.classList.add("selected") });
+        s.text(".cal.stockholm .pick-text", "Check-in 16 March. Now pick a check-out.", pick + 1.45);
         s.cursor(day(19), {
-          at: pick + 2,
-          dur: 0.7,
+          at: pick + 1.6,
+          dur: 0.45,
           then: () => {
             [16, 17, 18].forEach((number) => day(number).classList.add("selected"));
             day(19).classList.add("checkout");
@@ -199,22 +207,23 @@ export default {
             s.$(".cal.stockholm .pick-btn").classList.remove("off");
           },
         });
-        s.sfx("pop", pick + 2.7);
-        s.cursor(".cal.stockholm .pick-btn", { at: form - 0.9, dur: 0.7 });
-        s.camera(null, { at: form - 0.15, dur: 1 });
-        s.cls(".win", "ask", form - 0.1);
-        s.in(".dlg.request", { at: form, from: "pop", dur: 0.5 });
-        s.cls(".field.name", "focus", form + 0.9, form + 1.9);
-        s.type(".field.name span", "Alex", { at: form + 1, cps: 8 });
-        s.cls(".field.guests", "focus", form + 1.9, form + 2.6);
-        s.type(".field.guests span", "2", { at: form + 2.1, cps: 6 });
-        s.cursor(".send-btn", { at: form + 2.5, dur: 0.7 });
+        s.sfx("pop", pick + 2.05);
+        s.cursor(".cal.stockholm .pick-btn", { at: form - 0.6, dur: 0.45 });
+        s.cursorHide(form - 0.1);
+        s.camera(null, { at: form - 0.1, dur: 0.7 });
+        s.cls(".win", "ask", form - 0.05);
+        s.in(".dlg.request", { at: form, from: "pop", dur: 0.4 });
+        s.cls(".field.name", "focus", form + 0.4, form + 1.15);
+        s.type(".field.name span", "Alex", { at: form + 0.5, cps: 10 });
+        s.cls(".field.guests", "focus", form + 1.15, form + 1.9);
+        s.type(".field.guests span", "2", { at: form + 1.4, cps: 6 });
+        s.cursor(".send-btn", { at: form + 1.9, dur: 0.5 });
 
         // 4. Pending, then both hosts.
-        chip(4, "Both hosts approve", pending - 0.5);
-        s.out(".dlg.request", { at: pending - 0.3, to: "shrink" });
-        s.uncls(".win", "ask", pending - 0.2);
-        s.cursorHide(pending - 0.2);
+        chip(4, "Both hosts approve", pending - 0.3);
+        s.out(".dlg.request", { at: pending - 0.3, to: "shrink", dur: 0.3 });
+        s.uncls(".win", "ask", pending - 0.25);
+        s.cursorHide(pending - 0.25);
         s.at(pending, () => {
           [16, 17, 18].forEach((number) => (day(number).className = "day pending"));
           day(19).classList.remove("checkout");
@@ -222,12 +231,12 @@ export default {
           s.$(".toast").classList.add("show");
         });
         s.sfx("pop", pending);
-        s.camera(".cal.stockholm .cal-days", { at: pending + 0.2, dur: 1.1, scale: 1.4, ax: 0.5, ay: 0.5 });
-        s.ring([day(16)], { at: pending + 1.4, dur: 1.8, pad: 6, radius: 4 });
-        s.camera(null, { at: approve - 0.6, dur: 1 });
-        s.uncls(".toast", "show", approve - 0.4);
-        s.cls(".win", "ask", approve);
-        s.in(".dlg.hosts", { at: approve, from: "pop", dur: 0.5 });
+        s.camera(".cal.stockholm .cal-days", { at: pending + 0.05, dur: 0.75, scale: 1.4, ax: 0.5, ay: 0.5 });
+        s.ring([day(16)], { at: pending + 0.85, dur: 0.95, pad: 6, radius: 4 });
+        s.camera(null, { at: approve - 0.35, dur: 0.7 });
+        s.uncls(".toast", "show", approve - 0.3);
+        s.cls(".win", "ask", approve + 0.1);
+        s.in(".dlg.hosts", { at: approve + 0.15, from: "pop", dur: 0.4 });
         const accept = (who, at) => {
           s.at(at, () => {
             const row = s.$(`.host-row.${who}`);
@@ -236,21 +245,23 @@ export default {
           });
           s.sfx("pop", at);
         };
-        accept("david", approve + 2);
-        accept("sophie", approve + 3.5);
-        s.cls(".both", "show", approve + 4.3).sfx("done", approve + 4.3);
-        s.at(approve + 4.3, () => [16, 17, 18].forEach((number) => (day(number).className = "day booked mine")));
+        const spoken = s.cueEnd(9) - approve;
+        accept("david", approve + spoken * 0.48);
+        accept("sophie", approve + spoken * 0.68);
+        s.cls(".both", "show", approve + spoken * 0.88).sfx("done", approve + spoken * 0.88);
+        s.at(approve + spoken * 0.88, () => [16, 17, 18].forEach((number) => (day(number).className = "day booked mine")));
 
         // 5. The welcome note.
-        chip(5, "Welcome", note - 0.5);
-        s.out(".dlg.hosts", { at: note - 0.4, to: "shrink" });
-        s.in(".dlg.note", { at: note, from: "pop", dur: 0.5 }).sfx("pop", note);
-        s.in(".dlg.note li", { at: note + 0.5, stagger: 0.35, from: "right" });
+        chip(5, "Welcome", note - 0.25);
+        s.out(".dlg.hosts", { at: note - 0.3, to: "shrink", dur: 0.3 });
+        s.in(".dlg.note", { at: note, from: "pop", dur: 0.4 }).sfx("pop", note);
+        s.in(".dlg.note li", { at: note + 0.35, stagger: 0.22, from: "right", dur: 0.5 });
       },
     },
     {
       id: "recap",
-      dur: 7,
+      dur: 0,
+      tail: 1,
       say: ["No spreadsheet. No group chat. No fees.", "Just friends."],
       build(s) {
         s.root.innerHTML = `
@@ -259,15 +270,16 @@ export default {
             <h2 class="headline px-head"><em>Just friends.</em></h2>
           </div>`;
         const words = s.$$(".strike span");
-        s.in(words, { at: 0.15, stagger: 0.12 });
-        [0.5, 1.6, 2.7].forEach((offset, index) => s.cls(words[index], "gone", s.cue(0) + offset).sfx("tick", s.cue(0) + offset));
-        s.in(".headline", { at: s.cue(1) - 0.1, from: "pop", dur: 0.7 }).sfx("done", s.cue(1));
+        const spoken = s.cueEnd(0) - s.cue(0);
+        s.in(words, { at: 0.05, stagger: 0.08, dur: 0.45 });
+        [0.2, 0.52, 0.84].forEach((share, index) => s.cls(words[index], "gone", s.cue(0) + spoken * share).sfx("tick", s.cue(0) + spoken * share));
+        s.in(".headline", { at: s.cue(1) - 0.1, from: "pop", dur: 0.5 }).sfx("done", s.cue(1));
       },
     },
     {
       id: "end",
-      dur: "fill",
-      min: 6,
+      dur: 0,
+      tail: 2.6,
       say: ["Stay a little is live, for friends who have the code."],
       build(s) {
         s.root.innerHTML = `
@@ -277,10 +289,10 @@ export default {
             <p class="end-url"><i></i>stayalittle.daviddemos.com</p>
             <p class="end-note">Friends code required</p>
           </div>`;
-        s.in(".kicker", { at: 0.2, from: "fade" });
-        s.in(".headline", { at: 0.3, from: "zoom", dur: 0.9 });
-        s.in(".end-url", { at: 1, from: "pop" }).sfx("pop", 1);
-        s.in(".end-note", { at: 1.5, from: "fade" });
+        s.in(".kicker", { at: 0.1, from: "fade", dur: 0.4 });
+        s.in(".headline", { at: 0.15, from: "zoom", dur: 0.7 });
+        s.in(".end-url", { at: 0.7, from: "pop", dur: 0.45 }).sfx("pop", 0.7);
+        s.in(".end-note", { at: 1.1, from: "fade", dur: 0.4 });
       },
     },
   ],

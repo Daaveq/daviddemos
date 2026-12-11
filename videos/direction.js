@@ -7,26 +7,7 @@
 // story earns it, and tags that suit a relaxed first-person explainer.
 
 export const DIRECTION = {
-  stay: {
-    "intro-1": "[warmly] Sophie and I have two apartments. One in Stockholm, and one in Amsterdam.",
-    "intro-2": "[fondly] And a group of friends who love to visit.",
-    "chat-1": "[sighs] Which used to mean a lot of messages.",
-    "chat-2": "[playfully, imitating a flood of texts] Are you home that week? Is the place free? Can we stay?",
-    "app-1": "[upbeat] So I built Stay a little. One page, two calendars, synced with our own Google calendars.",
-    "app-2": "[matter-of-fact] Friends get in with a code.",
-    "app-3": "Each home has its own calendar.",
-    "app-4": "[lightly] Green nights are free.",
-    "app-5": "[reassuring] Grey means the host is home, but you can still stay.",
-    "app-6": "[excited] And blue means we're both in town, so come hang out.",
-    "app-7": "[clearly] To book, pick a check-in and a check-out.",
-    "app-8": "Add your name and how many are coming, and send the request.",
-    "app-9": "[thoughtful] The nights turn yellow while they wait.",
-    "app-10": "Then Sophie and I both get asked. [firmly] The stay is only confirmed when we've both said yes.",
-    "app-11": "[warmly] After that, you get a welcome note with what you need for the stay.",
-    "recap-1": "[deadpan] No spreadsheet. No group chat. No fees.",
-    "recap-2": "[smiling] Just friends.",
-    "end-1": "[warmly] Stay a little is live, for friends who have the code.",
-  },
+  // stay: no tags. David asked for plain, steady narration there (2026-12-11).
   claims: {
     "intro-1": "[matter-of-fact] A claims handler starts the day with a full queue.",
     "intro-2": "[wearily] Before any decision comes the preparation: read the evidence, find what's missing, write to the customer.",

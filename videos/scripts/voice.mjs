@@ -77,21 +77,23 @@ if (provider === "elevenlabs") {
   // eleven_v4 is the newest speech model (checked against the account on 2026-12-11). It
   // performs audio tags such as [warmly] or [sighs]; see videos/direction.js.
   const model = process.env.ELEVENLABS_MODEL || "eleven_v4";
-  // Natural speed: the clone is not slowed down. Lower stability gives the tags more range.
-  const settings = { stability: Number(process.env.ELEVENLABS_STABILITY || 0.4), similarity_boost: 0.8, use_speaker_boost: true };
+  // Natural speed: the clone is not slowed down (v4 has no speed or style setting anyway).
+  // v4 has no "narration" switch in the API; a steady narrator's read comes from a high
+  // stability and plain, untagged text. Films with tags in direction.js get more range.
+  const settings = (id) => ({ stability: Number(process.env.ELEVENLABS_STABILITY || (DIRECTION[id] ? 0.4 : 0.8)), similarity_boost: 0.8, use_speaker_boost: true });
   // Uncompressed 48 kHz is the best format the Creator plan allows (44.1 kHz WAV needs Pro).
   const format = process.env.ELEVENLABS_FORMAT || "wav_48000";
   extension = format.startsWith("mp3") ? "mp3" : "wav";
   directed = true;
-  signature = ["elevenlabs", model, voiceId, JSON.stringify(settings), format].join("|");
-  speak = async (text, before, after, seed) =>
+  signature = (id) => ["elevenlabs", model, voiceId, JSON.stringify(settings(id)), format].join("|");
+  speak = async (text, before, after, seed, id) =>
     Buffer.from(
       await (
         await eleven(`/v1/text-to-speech/${voiceId}?output_format=${format}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           // Neighbouring lines give each short clip the intonation of the whole passage.
-          body: JSON.stringify({ text, model_id: model, voice_settings: settings, previous_text: before || undefined, next_text: after || undefined, seed }),
+          body: JSON.stringify({ text, model_id: model, voice_settings: settings(id), previous_text: before || undefined, next_text: after || undefined, seed }),
         })
       ).arrayBuffer(),
     );
@@ -103,7 +105,7 @@ if (provider === "elevenlabs") {
   const model = "gpt-4o-mini-tts";
   const voice = "ash";
   const instructions = "A warm, relaxed, plain-spoken man explaining something he built to a friend. Unhurried, natural, no announcer voice.";
-  signature = ["openai", model, voice, instructions].join("|");
+  signature = () => ["openai", model, voice, instructions].join("|");
   speak = async (text) => {
     const response = await fetch("https://api.openai.com/v1/audio/speech", {
       method: "POST",
@@ -145,7 +147,7 @@ for (const id of ids) {
     const take = manifest.clips[line.key]?.take || 0;
     const retake = only.includes(line.key);
     const seed = take + (retake ? 1 : 0);
-    const source = createHash("sha256").update(`${signature}\n${line.spoken}\n${seed}`).digest("hex").slice(0, 16);
+    const source = createHash("sha256").update(`${signature(id)}\n${line.spoken}\n${seed}`).digest("hex").slice(0, 16);
     const hash = `${source}-${tempo}`;
     if (retake) manifest.clips[line.key] = { ...manifest.clips[line.key], hash: "" };
     const file = `${line.key}.${extension === "wav" ? "flac" : "mp3"}`;
@@ -154,7 +156,7 @@ for (const id of ids) {
     if (flag("force") || !existsSync(raw)) {
       const before = lines.slice(Math.max(0, index - 2), index).map((item) => item.text).join(" ");
       const after = lines.slice(index + 1, index + 2).map((item) => item.text).join(" ");
-      writeFileSync(raw, await speak(line.spoken, before, after, seed));
+      writeFileSync(raw, await speak(line.spoken, before, after, seed, id));
       made += 1;
     }
     const trim = "silenceremove=start_periods=1:start_threshold=-48dB:start_silence=0.04";
