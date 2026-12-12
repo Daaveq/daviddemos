@@ -19,6 +19,72 @@ const deck = $(".deck");
 const labelsEl = $(".labels");
 const sections = Object.fromEntries(VILLAGE_IDS.map((id) => [id, document.getElementById(id)]));
 
+// ---- a demo's explainer film on the Demos screen ----
+// Each demo card links to its live site; with scripting, a click plays the demo's short
+// film on the screen instead, with a "Go visit" button under it. The films are build
+// results of videos/ (see videos/README.md) and are published next to the page.
+function setupPlayer() {
+  const section = sections.demos;
+  const box = $(".arc-player", section);
+  const video = box && $("video", box);
+  const cards = Object.fromEntries($$("a.arc-card[data-film]", section).map((a) => [a.dataset.film, a]));
+  if (!video || !video.canPlayType?.("video/mp4")) return { current: null, has: () => false, open() {}, close() {} };
+  doc.classList.add("can-play");
+  const scroller = $(".screen-scroll", section);
+  const player = { current: null, has: (id) => Boolean(cards[id]), open, close };
+  let listScroll = 0;
+
+  function open(id, { autoplay = true } = {}) {
+    const card = cards[id];
+    if (!card || player.current === id) return;
+    if (!player.current) listScroll = scroller.scrollTop;
+    player.current = id;
+    const name = $("strong", card).textContent, product = $(".arc-product", card).textContent;
+    const title = $("[data-film-title]", box);
+    title.replaceChildren(Object.assign(document.createElement("small"), { textContent: product }), name);
+    $("[data-film-num]", box).textContent = `${$(".arc-num", card).textContent} / 0${Object.keys(cards).length}`;
+    $("[data-film-note]", box).textContent = $(".arc-note", card)?.textContent ?? "";
+    const visit = $("[data-film-visit]", box);
+    visit.href = card.href;
+    visit.setAttribute("aria-label", `Go visit ${name}`);
+    video.poster = `videos/out/${id}.jpg`;
+    video.src = `videos/out/${id}.mp4`;
+    video.setAttribute("aria-label", `${name}: a short walkthrough film with narration`);
+    box.hidden = false;
+    section.classList.add("is-watching");
+    scroller.scrollTop = 0;
+    title.focus({ preventScroll: true });
+    if (autoplay) video.play().catch(() => {});   // if the browser refuses, the controls are right there
+  }
+
+  function close({ focus = true } = {}) {
+    const id = player.current;
+    if (!id) return;
+    player.current = null;
+    video.pause();
+    video.removeAttribute("src");   // stop downloading a film nobody is watching
+    video.removeAttribute("poster");
+    video.load();
+    box.hidden = true;
+    section.classList.remove("is-watching");
+    scroller.scrollTop = listScroll;
+    if (focus) {
+      const card = cards[id];
+      card.focus({ preventScroll: true });
+      // going back to "#demos" makes the browser focus the section itself a moment later
+      setTimeout(() => { if (!player.current && document.activeElement === section) card.focus({ preventScroll: true }); }, 0);
+    }
+  }
+
+  return player;
+}
+const player = setupPlayer();
+const filmClick = (e) => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return null;   // let "open in a new tab" through
+  const card = e.target.closest("a.arc-card[data-film]");
+  return card && player.has(card.dataset.film) ? card.dataset.film : null;
+};
+
 function staticMode(reason) {
   // No WebGL (or it failed): the page stays a readable document with the Blender still behind it.
   doc.classList.add("is-static");
@@ -27,7 +93,11 @@ function staticMode(reason) {
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-go]");
     if (b) document.getElementById(b.dataset.go)?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
+    const film = filmClick(e);
+    if (film) { e.preventDefault(); player.open(film); sections.demos.scrollIntoView({ block: "nearest" }); }
+    if (e.target.closest("[data-film-close]")) player.close();
   });
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape") player.close(); });
   if (reason) console.info("David Demos: showing the static page —", reason);
 }
 
@@ -187,6 +257,7 @@ async function boot() {
     if (id === current && world.state.mode !== "flying") return;
     const mine = ++token;
     current = id;
+    if (id !== "demos") player.close({ focus: false });
     world.setHover(null);
     if (push) {
       const url = id ? `#${id}` : location.pathname + location.search;
@@ -216,8 +287,28 @@ async function boot() {
     go(VILLAGE_IDS[(i + dir + VILLAGE_IDS.length) % VILLAGE_IDS.length]);
   };
 
+  // ---- films: "#demos/<film>" is a film playing on the Demos screen ----
+  const route = () => {
+    const [village, film] = location.hash.slice(1).split("/");
+    if (!VILLAGE_IDS.includes(village)) return { village: null, film: null };
+    return { village, film: village === "demos" && player.has(film) ? film : null };
+  };
+  function watch(film) {
+    player.open(film);
+    if (history.state?.film) history.replaceState({ village: "demos", film }, "", `#demos/${film}`);
+    else history.pushState({ village: "demos", film, back: true }, "", `#demos/${film}`);
+  }
+  function unwatch() {
+    if (!player.current) return;
+    if (history.state?.film && history.state.back) history.back();   // the list is one step back
+    else { player.close(); history.replaceState({ village: "demos" }, "", "#demos"); }
+  }
+
   // ---- wiring ----
   document.addEventListener("click", (e) => {
+    const film = filmClick(e);
+    if (film) { e.preventDefault(); watch(film); return; }
+    if (e.target.closest("[data-film-close]")) { unwatch(); return; }
     const goBtn = e.target.closest("[data-go]");
     if (goBtn) { e.preventDefault(); go(goBtn.dataset.go); return; }
     const stepBtn = e.target.closest("[data-step]");
@@ -233,6 +324,10 @@ async function boot() {
   window.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (player.current) {   // while a film is up, Esc returns to the list and the other keys belong to the film
+      if (e.key === "Escape") unwatch();
+      return;
+    }
     if (e.key === "Escape" && current) { go(null); return; }
     if (current && e.key === "ArrowRight") { step(1); return; }
     if (current && e.key === "ArrowLeft") { step(-1); return; }
@@ -240,8 +335,9 @@ async function boot() {
     if (n >= 1 && n <= VILLAGE_IDS.length) go(VILLAGE_IDS[n - 1]);
   });
   window.addEventListener("popstate", () => {
-    const id = location.hash.slice(1);
-    go(VILLAGE_IDS.includes(id) ? id : null, { push: false });
+    const { village, film } = route();
+    go(village, { push: false });
+    if (film) player.open(film, { autoplay: false }); else player.close();
   });
   window.addEventListener("resize", () => {
     frameIsland();
@@ -303,11 +399,12 @@ async function boot() {
   doc.classList.add("is-ready");
   setTimeout(() => loader.remove(), 900);
 
-  const first = location.hash.slice(1);
-  history.replaceState({ village: VILLAGE_IDS.includes(first) ? first : null }, "");
-  if (VILLAGE_IDS.includes(first)) {
+  const first = route();
+  history.replaceState({ village: first.village, film: first.film }, "");
+  if (first.village) {
     world.snapshotPose();
-    go(first, { push: false, focus: false });
+    go(first.village, { push: false, focus: false });
+    if (first.film) player.open(first.film, { autoplay: false });
   } else if (reducedMotion) {
     world.snapshotPose();
   } else {

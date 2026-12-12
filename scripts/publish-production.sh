@@ -25,13 +25,24 @@ install -m 0644 -t "$deploy_root/assets/world/lm" "$repo_root"/assets/world/lm/*
   install -D -m 0644 "$repo_root/$file" "$deploy_root/$file"
 done
 
-# The CDN caches scripts, styles and images for hours; stamp references with this publish time.
+# the explainer films the Demos screen plays: build results of videos/ (npm run render:videos)
+install -d -m 0755 "$deploy_root/videos/out"
+for film in stay claims storia dora glossary campus capacity; do
+  for ext in mp4 jpg; do
+    [ -f "$repo_root/videos/out/$film.$ext" ] || { echo "Missing videos/out/$film.$ext: render it with npm run render:video -- $film" >&2; exit 1; }
+    install -m 0644 "$repo_root/videos/out/$film.$ext" "$deploy_root/videos/out/$film.$ext"
+  done
+done
+
+# The CDN caches scripts, styles, images and videos for hours; stamp references with this publish time.
 stamp=$(date +%s)
 sed -i -E \
   -e "s#(href|src)=\"(world/world\.css|world/main\.js)\"#\\1=\"\\2?v=$stamp\"#g" \
   -e "s#(three\.module\.min\.js)\"#\\1?v=$stamp\"#" \
   "$deploy_root/index.html"
 sed -i -E "s#from \"\./scene\.js\"#from \"./scene.js?v=$stamp\"#" "$deploy_root/world/main.js"
+sed -i -E "s#(videos/out/\\$\{id\}\.(mp4|jpg))\`#\\1?v=$stamp\`#g" "$deploy_root/world/main.js"
+sed -i -E "s#const FILM_V = \"\"#const FILM_V = \"?v=$stamp\"#" "$deploy_root/demos.html"
 sed -i -E \
   -e "s#(world\.glb|sky\.webp|env\.hdr)\"#\\1?v=$stamp\"#g" \
   -e "s#(assets/world/\\$\{name\})\`#\\1?v=$stamp\`#" \

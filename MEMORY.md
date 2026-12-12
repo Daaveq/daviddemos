@@ -16,7 +16,7 @@ This file is the durable working memory for the David Demos landing-page project
 ## Product Direction
 
 - The landing page should present all demos in one coherent portfolio experience.
-- `demos.html` is the central demos directory. Stay a little, IF Claims Copilot, Writer MVP, Stellar AI Glossary, AI Agent Campus, and Capacity have verified live links; Dora the GEO Explorer remains visible with a graceful domain-pending state until a stable public front-end hostname exists.
+- `demos.html` is the central demos directory. All seven demos have verified live links. Dora the GEO Explorer is public at `https://geo.daviddemos.com` (David confirmed on 2026-12-11; its card is a live link on `feat/demo-video-player`, not yet on `main` or the live site).
 - Each demo should retain a clear identity, purpose, and direct path to exploration.
 - Demo claims and availability must be grounded in the corresponding source project.
 - `classic.html` (the landing page until December 2026, reachable from the island's "Classic site" link) defaults to the minimalist presentation and provides a fixed Minimal/8-bit switch that persists the visitor’s choice in local storage. Minimal mode reinterprets the same scroll story with Manrope typography, cool-gray neumorphic surfaces, rounded controls, soft circular particles, and restrained blue, coral, and green accents. The page opens with one large “AI” above “can feel overwhelming sometimes” inside a particle field. The about section now overlaps 66vh into the intro on desktop and 48vh on narrower screens so “Hi, my name is David” arrives well before the intro finishes; “Scroll to simplify” has no competing blink animation and fades out before that arrival so it cannot ghost behind the about copy. A fixed grid drifts at 12% of foreground scroll speed, followed by Demos, Articles, and Tools placeholder cards.
@@ -56,12 +56,10 @@ This file is the durable working memory for the David Demos landing-page project
 - The intended audience and primary call to action.
 - Hosting target, analytics, and contact method.
 - Which concrete articles and tools should replace the remaining landing-page placeholders.
-- Which stable public front-end domains should be assigned to Writer MVP and Dora the GEO Explorer.
 - Whether to retire the temporary account-less preview now that the custom domain uses a durable named tunnel.
 
 ## Next Steps
 
-- Connect stable public front-end domains for Writer MVP and Dora, then turn their pending directory cards into links.
 - David to review the island on a real desktop and phone (it has only been checked in a software-rendered headless browser), then decide on publishing it to production.
 - Agree on the first-release information architecture and replace placeholder resources.
 - Use `npm run publish:production` after approved site changes, then restart `david-demos-origin.service` if needed and verify the public content.
@@ -151,3 +149,14 @@ This file is the durable working memory for the David Demos landing-page project
 - Content rules, same as the work films: recreated interfaces with invented sample content; no insurer or university names or logos; no access codes; letter tiles instead of vendor logos. The Stay a little film uses the pixel sprite sheet from the booking project and the hosts' first names, which are already public on `demos.html`.
 - Dora: David confirmed on 2026-12-11 that Dora is public. The film shows `geo.daviddemos.com` and says it is live with an open demo (per Dora's own repo notes: the demo is open, runs need a password). `demos.html` and the island's Demos screen still show Dora as "Domain pending"; updating and publishing them needs David's go-ahead.
 - Open points for David: (2) the Swedish on-screen text in the glossary and campus films was written for the film and should be proofread; (3) the Storia film shows the review-agent redlines, which exist in the source but were not tested on the live site; (4) the videos are not on daviddemos.com and not linked anywhere. For David's review they were copied on 2026-12-11 into the temporary island preview (`~/.cache/david-demos-preview/videos/`, reachable at `/videos/` on the quick-tunnel address, `noindex`); delete that folder to take them down. (5) Sound levels were measured (about -20 dB mean, normalised to -16 LUFS) but nobody has listened to the mix yet.
+
+## Films on the Demos screen
+
+- Requested by David on 2026-12-12: clicking a demo on the Demos page of daviddemos.com should play its explainer video, with a "Go visit" button under the video. Built on `feat/demo-video-player` (branched from `feat/demo-explainer-videos`). Not on `main` and not published; the live site still has the old cards. Merging and publishing need David's go-ahead.
+- Island (`index.html`, `world/main.js`, `world/world.css`): each `a.arc-card` has `data-film="<id>"` and still links to the live demo, so without scripting, or with ctrl/cmd-click, it goes straight there. With scripting a click plays the film on the arcade screen (`.arc-player`, `setupPlayer()` in `main.js`): back button, title, video, "Go visit" link and the access note. Route `#demos/<film>`; browser back or Esc returns to the list; arrow and number keys are ignored while a film is up; leaving the Demos village stops it. Scanlines and picture noise are switched off while a film plays. Works in the no-WebGL static page too.
+- `demos.html` does the same with a `<dialog>` in both themes. The two card lists and the film lengths shown on the island cards (`.arc-watch`) are written by hand: update `index.html`, `demos.html` and the lengths together when a film is re-rendered.
+- The films are not in git. `scripts/publish-production.sh` copies `videos/out/<id>.mp4` and `.jpg` for the seven films to `<deploy>/videos/out/` (about 106 MB), stops if one is missing, and version-stamps the video URLs in `world/main.js` and `demos.html`. If `videos/out/` is lost, `npm run render:videos` rebuilds them (about an hour).
+- `ops/static-origin.py` now answers byte ranges (206). Video seeking needs them and Safari will not play video without them. The installed production copy at `~/.local/share/david-demos/static-origin.py` is still the old one: at go-live copy the new file there and restart `david-demos-origin.service`, then check a `Range` request against the live site.
+- The temporary preview (`island-preview-origin`) now runs a copy of the new origin server (`~/.cache/preview-static-origin.py`) and carries this branch's pages plus the films; the `/videos/` gallery is still there.
+- Verified in the headless browser on the preview copy: desktop, phone, no-WebGL, deep link, back/forward, focus return, both directory themes; a film played and seeked (1920x1080) locally and through the tunnel. Not checked on a real phone or in Safari.
+

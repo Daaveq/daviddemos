@@ -199,6 +199,33 @@ a.arc-card:hover .arc-num, a.arc-card:focus-visible .arc-num { color: #ffe14f; a
 .arc-card.is-pending { border-style: dashed; opacity: .82; }
 .arc-card.is-pending .arc-status { background: transparent; color: #ffe14f; box-shadow: inset 0 0 0 2px #ffe14f; }
 .arc-foot { margin-top: 1em; font-size: 1.05em; line-height: 1.15; color: #b9a8e0; }
+/* -- a demo's explainer film, played on the arcade screen (needs scripting: see setupPlayer in main.js) -- */
+.arc-side { display: grid; gap: .45em; justify-items: end; }
+.arc-watch, .arc-sub-play { display: none; }
+.can-play .arc-sub-play { display: inline; }
+.can-play .arc-watch { display: block; font-family: var(--pixel); font-size: .46em; white-space: nowrap; color: #4ff0ff; }
+.can-play a.arc-card[data-film] .arc-status.is-live::after { content: none; }
+.can-play a.arc-card[data-film]:hover .arc-watch, .can-play a.arc-card[data-film]:focus-visible .arc-watch { color: #ffe14f; }
+.arc-player[hidden] { display: none; }
+.is-watching .arc-head, .is-watching .arc-list, .is-watching .arc-foot { display: none; }
+.arc-player { display: grid; gap: .7em; justify-items: center; }
+.arc-player .arc-score { width: 100%; align-items: center; }
+.screen .arc-back { font: inherit; font-size: 1.15em; text-transform: uppercase; color: #ffe14f; padding: .7em .9em .6em; border: 2px solid currentColor; cursor: pointer; }
+.screen .arc-back:hover, .screen .arc-back:focus-visible { color: #1a0b3d; background: #ffe14f; border-color: #ffe14f; outline: none; }
+.arc-player-title { width: 100%; font-family: var(--pixel); font-weight: 400; font-size: 1em; line-height: 1.4; text-transform: uppercase; color: #ffe14f; text-shadow: .12em .12em 0 #ff3fb4; }
+.arc-player-title:focus { outline: none; }
+.arc-player-title small { display: block; margin-bottom: .5em; font-size: .5em; color: #4ff0ff; text-shadow: none; }
+.arc-video { width: 100%; border: 2px solid #4ff0ff; background: #000; box-shadow: 0 0 1.4em rgba(79, 240, 255, .35); }
+.has-world .screen:not(.is-immersive) .arc-video { width: min(100%, calc((100cqh - 13.5em) * 16 / 9)); }
+.arc-video video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.arc-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5em 1.2em; }
+.arc-visit { display: inline-block; padding: .85em 1.3em .8em; font-family: var(--pixel); font-size: .7em; text-transform: uppercase; text-decoration: none; color: #06210b; background: #7dff8a; box-shadow: .3em .3em 0 #1b7a2b; }
+.arc-visit span { font-family: var(--sans); font-weight: 800; font-size: 1.3em; line-height: 0; }
+.arc-visit:hover, .arc-visit:focus-visible { background: #ffe14f; box-shadow: .3em .3em 0 #a8900f; outline: none; }
+.arc-visit:active { transform: translate(.15em, .15em); box-shadow: .15em .15em 0 #1b7a2b; }
+/* the picture is a film now: no scanlines or picture noise across it */
+.screen.is-watching::before { display: none; }
+.screen.is-watching .screen-glass::before, .screen.is-watching .screen-glass::after { display: none; }
 
 /* -- computer -------------------------------------------------------------- */
 .screen[data-device="computer"] {
@@ -436,7 +463,7 @@ html.has-world body::before { display: none; }
   .tv-portrait { width: min(46%, 190px); }
   .tv-guide { grid-template-columns: 1fr; }
   .arc-card { grid-template-columns: auto 1fr; }
-  .arc-status { grid-column: 2; justify-self: start; }
+  .arc-side { grid-column: 2; justify-self: start; grid-auto-flow: column; align-items: center; gap: .9em; }
   .arc-score span:nth-child(3) { display: none; }
   .term-title, .lcd-title { font-size: 3.4em; }
   }
