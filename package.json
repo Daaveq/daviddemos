@@ -8,6 +8,7 @@
     "check": "node scripts/check-site.mjs && npm --prefix applications/novo run -s check",
     "build:world": "bash scripts/blender.sh -b -P blender/build_world.py -- --sky --poster",
     "build:world:quick": "bash scripts/blender.sh -b -P blender/build_world.py -- --draft",
+    "articles": "node scripts/fetch-articles.mjs",
     "publish:production": "bash scripts/publish-production.sh",
     "publish:novo": "bash scripts/publish-novo.sh",
     "voice:novo": "npm --prefix applications/novo run voice",

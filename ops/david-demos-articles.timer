@@ -1,0 +1,10 @@
+[Unit]
+Description=Hourly refresh of the article list on daviddemos.com
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=600
+Persistent=true
+
+[Install]
+WantedBy=timers.target

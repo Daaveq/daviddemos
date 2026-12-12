@@ -13,6 +13,10 @@ deploy_root="${DEPLOY_ROOT:-$repo_root/.production}"
 install -d -m 0755 "$deploy_root/assets/world/lm" "$deploy_root/world"
 install -m 0644 "$repo_root/index.html" "$deploy_root/index.html"
 install -m 0644 "$repo_root/demos.html" "$deploy_root/demos.html"
+# the article list: keep a fresher copy if the hourly refresh already put one there
+if [ ! -f "$deploy_root/articles.json" ] || [ "$repo_root/articles.json" -nt "$deploy_root/articles.json" ]; then
+  install -m 0644 "$repo_root/articles.json" "$deploy_root/articles.json"
+fi
 install -m 0644 "$repo_root/assets/david-pixel-peace.webp" "$deploy_root/assets/david-pixel-peace.webp"
 
 # the 3D world: page modules, Blender-built assets, vendored three.js

@@ -55,7 +55,7 @@ This file is the durable working memory for the David Demos landing-page project
 
 - The intended audience and primary call to action.
 - Hosting target, analytics, and contact method.
-- Which concrete articles and tools should replace the remaining landing-page placeholders.
+- Which concrete tools should replace the remaining Tools placeholder.
 - Whether to retire the temporary account-less preview now that the custom domain uses a durable named tunnel.
 
 ## Next Steps
@@ -159,4 +159,12 @@ This file is the durable working memory for the David Demos landing-page project
 - `ops/static-origin.py` now answers byte ranges (206). Video seeking needs them and Safari will not play video without them. The installed production copy at `~/.local/share/david-demos/static-origin.py` is still the old one: at go-live copy the new file there and restart `david-demos-origin.service`, then check a `Range` request against the live site.
 - The temporary preview (`island-preview-origin`) now runs a copy of the new origin server (`~/.cache/preview-static-origin.py`) and carries this branch's pages plus the films; the `/videos/` gallery is still there.
 - Verified in the headless browser on the preview copy: desktop, phone, no-WebGL, deep link, back/forward, focus return, both directory themes; a film played and seeked (1920x1080) locally and through the tunnel. Not checked on a real phone or in Safari.
+
+## Articles from Substack
+
+- Requested by David on 2026-12-12: link his Substack articles into the website, so that everything he writes there as `certifiedrubbish` shows up. His Substack is `https://certifiedrubbish.substack.com` (four articles on that date). Built on `feat/substack-articles`, stacked on `feat/demo-video-player`. Not on `main` and not published; needs David's go-ahead.
+- The Articles screen (amber terminal) lists the articles as files: date, title, subtitle, each linking to the article on Substack, plus a link to the whole Substack. The site links out; it does not copy article text.
+- `npm run articles` (`scripts/fetch-articles.mjs`) reads the public RSS feed, writes `articles.json` and rewrites the list in `index.html` between the `articles:start` / `articles:end` comments. Do not edit that block by hand. Articles already in the JSON are kept when they fall off the feed (it carries only the newest posts). Only links under `https://certifiedrubbish.substack.com/p/` are accepted, in the script and in the page. Substack's `/api/v1/archive` endpoint is unofficial and changed shape while testing; it is deliberately not used.
+- At runtime `refreshArticles()` in `world/main.js` loads `articles.json` and replaces the list, so the live site can show a new article without a release. For that, `ops/david-demos-articles.service` and `.timer` refresh `.production/articles.json` hourly from an installed copy of the script. They are NOT installed yet. At go-live: copy `scripts/fetch-articles.mjs` to `~/.local/share/david-demos/`, copy the two unit files to `~/.config/systemd/user/`, `systemctl --user daemon-reload`, `systemctl --user enable --now david-demos-articles.timer`.
+- The publish script copies `articles.json` unless the deployed copy is newer; the origin server sends JSON with `Cache-Control: no-cache`.
 

@@ -3,7 +3,7 @@
 
     static-origin.py PORT DIRECTORY
 
-Pages are sent with "Cache-Control: no-cache", so a browser always checks for a
+Pages and JSON data are sent with "Cache-Control: no-cache", so a browser always checks for a
 newer version before reusing its copy (it still gets a quick 304 when nothing
 changed). Without it browsers guess, and can show a stale homepage for days after
 a release. Scripts, styles and assets are version-stamped by the publish script.
@@ -25,7 +25,7 @@ RANGE = re.compile(r"bytes=(\d*)-(\d*)$")
 class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         path = self.path.split("?", 1)[0].split("#", 1)[0]
-        if path.endswith("/") or path.endswith(".html"):
+        if path.endswith("/") or path.endswith(".html") or path.endswith(".json"):
             self.send_header("Cache-Control", "no-cache")
         self.send_header("Accept-Ranges", "bytes")
         super().end_headers()

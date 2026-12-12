@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh the article list on daviddemos.com from Substack
+After=network-online.target
+
+[Service]
+Type=oneshot
+# installed copy of scripts/fetch-articles.mjs; with --out it only writes this one file
+ExecStart=/usr/bin/node %h/.local/share/david-demos/fetch-articles.mjs --out %h/David-Demos/.production/articles.json

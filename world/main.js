@@ -85,6 +85,37 @@ const filmClick = (e) => {
   return card && player.has(card.dataset.film) ? card.dataset.film : null;
 };
 
+// ---- the article list on the Articles screen ----
+// The list in the page is written by scripts/fetch-articles.mjs. The live site keeps a
+// fresher articles.json next to the page, so a new article shows up without a release.
+async function refreshArticles() {
+  const list = $(".term-files", sections.articles);
+  if (!list) return;
+  let data;
+  try {
+    const response = await fetch("articles.json", { cache: "no-cache" });
+    if (!response.ok) return;
+    data = await response.json();
+  } catch { return; }   // offline or missing: the list in the page stands
+  const articles = (data?.articles ?? []).filter((a) => typeof a?.title === "string" && typeof a?.url === "string" && a.url.startsWith("https://certifiedrubbish.substack.com/p/"));
+  if (!articles.length) return;
+  const el = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text ?? "" });
+  list.replaceChildren(...articles.map((a) => {
+    const link = el("a", "term-file");
+    link.href = a.url;
+    const name = el("span", "term-name");
+    name.append(el("b", "", a.title));
+    if (a.subtitle) name.append(el("span", "term-sub", a.subtitle));
+    link.append(el("span", "term-date", String(a.date ?? "")), name);
+    const item = document.createElement("li");
+    item.append(link);
+    return item;
+  }));
+  const count = $(".term-count", sections.articles);
+  if (count) count.textContent = `${articles.length} file(s)`;
+}
+refreshArticles();
+
 function staticMode(reason) {
   // No WebGL (or it failed): the page stays a readable document with the Blender still behind it.
   doc.classList.add("is-static");
