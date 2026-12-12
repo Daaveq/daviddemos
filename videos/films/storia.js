@@ -1,4 +1,4 @@
-// Storia (Writer MVP): the 90-second explainer.
+// Storia (Writer MVP): the explainer film.
 // The interface is a recreation of the real dark workspace. The article topic,
 // outline, draft text, book scene and project names are invented for the film,
 // and the two article voices carry neutral labels instead of the real ones.
@@ -219,10 +219,13 @@ export default {
   ink: "#f4f4f5",
   dark: true,
   score: { bpm: 88, transpose: -3 },
+  // Paced to the voice: every action hangs off a narration cue and there is no fill
+  // scene, so the film is as long as the narration needs (about 72 s), not a fixed 90.
   scenes: [
     {
       id: "intro",
-      dur: 7.4,
+      dur: 0,
+      tail: 0.5,
       music: 0,
       say: ["Writing something long usually starts the same way.", "A blank page, and a blinking cursor."],
       build(s) {
@@ -236,9 +239,9 @@ export default {
               <p class="page-line"><span class="page-text"></span><i class="page-caret"></i></p>
             </div>
           </div>`;
-        s.in(".kicker", { at: 0.2, from: "fade" });
-        s.in(splitWords(s.$(".opener")), { at: 0.4, stagger: 0.1, dur: 0.8 });
-        s.in(".page", { at: 0.7, from: "zoom", dur: 0.9 }).sfx("whoosh", 0.7);
+        s.in(".kicker", { at: 0.1, from: "fade", dur: 0.4 });
+        s.in(splitWords(s.$(".opener")), { at: 0.2, stagger: 0.08, dur: 0.6 });
+        s.in(".page", { at: 0.35, from: "zoom", dur: 0.7 }).sfx("whoosh", 0.35);
 
         // One attempt, typed and taken back.
         const text = s.$(".page-text");
@@ -248,12 +251,15 @@ export default {
           text.textContent = value;
           count.textContent = String(value.trim() ? words(value) : 0);
         };
-        const start = s.cue(0) + 1.2;
-        s.tween(start, 1.3, (p) => show(Math.round(p * attempt.length)), "linear");
-        for (let index = 0; index < attempt.length; index += 3) s.sfx("key", start + (index / attempt.length) * 1.3);
-        const back = s.cue(1) - 0.9;
-        s.tween(back, 0.7, (p) => show(Math.round((1 - p) * attempt.length)), "linear");
-        for (let index = 0; index < 6; index += 1) s.sfx("key", back + index * 0.11);
+        // Typed in the second half of the first line, gone just before the second.
+        const spoken = s.cueEnd(0) - s.cue(0);
+        const start = s.cue(0) + spoken * 0.32;
+        const typing = spoken * 0.36;
+        s.tween(start, typing, (p) => show(Math.round(p * attempt.length)), "linear");
+        for (let index = 0; index < attempt.length; index += 3) s.sfx("key", start + (index / attempt.length) * typing);
+        const back = s.cue(1) - 0.8;
+        s.tween(back, 0.5, (p) => show(Math.round((1 - p) * attempt.length)), "linear");
+        for (let index = 0; index < 6; index += 1) s.sfx("key", back + index * 0.08);
 
         s.swap(".opener", "A blank page.<br><em>A blinking cursor.</em>", s.cue(1) - 0.25);
         s.sfx("soft", s.cue(1));
@@ -262,7 +268,8 @@ export default {
     },
     {
       id: "generic",
-      dur: 6,
+      dur: 0,
+      tail: 0.5,
       say: ["And if I let an AI just write it, it doesn't sound like me."],
       build(s) {
         s.root.innerHTML = `
@@ -272,35 +279,38 @@ export default {
             <p class="wall-text">In <mark>today's fast-paced world</mark>, walking is <mark>more than just</mark> exercise. It is <mark>a journey of discovery</mark> that <mark>unlocks a rich tapestry</mark> of ideas. So lace up, and <mark>embrace the power</mark> of every single step.</p>
             <p class="stamp">Doesn't sound like me</p>
           </div>`;
-        s.in(".topline", { at: 0.1 });
-        s.in(".wall", { at: 0.2, from: "zoom", dur: 0.8 });
-        const start = s.cue(0) + 0.3;
+        s.in(".topline", { at: 0.05, dur: 0.5 });
+        s.in(".wall", { at: 0.1, from: "zoom", dur: 0.6 });
+        // The wall pours out under "let an AI just write it"; the stamp lands on "doesn't sound like me".
+        const spoken = s.cueEnd(0) - s.cue(0);
+        const start = s.cue(0) + 0.1;
         const all = splitWords(s.$(".wall-text"));
-        s.in(all, { at: start, from: "fade", stagger: 0.062, dur: 0.25 });
-        for (let index = 0; index < all.length; index += 2) s.sfx("key", start + index * 0.062);
+        const each = (spoken * 0.4) / all.length;
+        s.in(all, { at: start, from: "fade", stagger: each, dur: 0.22 });
+        for (let index = 0; index < all.length; index += 2) s.sfx("key", start + index * each);
         const marks = s.$$(".wall-text mark");
-        const flag = start + all.length * 0.062 + 0.25;
-        marks.forEach((mark, index) => s.cls(mark, "on", flag + index * 0.13).sfx("tick", flag + index * 0.13));
-        s.in(".stamp", { at: flag + 0.8, from: "pop", dur: 0.5 }).sfx("pop", flag + 0.8);
+        const flag = s.cue(0) + spoken * 0.49;
+        marks.forEach((mark, index) => s.cls(mark, "on", flag + index * 0.08).sfx("tick", flag + index * 0.08));
+        s.in(".stamp", { at: s.cue(0) + spoken * 0.64, from: "pop", dur: 0.4 }).sfx("pop", s.cue(0) + spoken * 0.64);
       },
     },
     {
       id: "app",
-      dur: 58,
+      dur: 0,
       music: 2,
-      tail: 1.3,
+      tail: 0.8,
       say: [
         "So I built Storia. A writing workspace that takes it one step at a time.",
-        { text: "An article starts as a brainstorm. I throw half-formed thoughts at the assistant.", after: 5.9 },
-        { text: "When the angle is clear, it pulls the idea out of the chat.", after: 6.5 },
-        { text: "Step two is the outline. Sections, notes, and a word budget for each.", after: 5.7 },
-        { text: "Every section is mine to edit, move or cut.", after: 5.4 },
-        { text: "Then I pick a voice, and it writes the first draft, section by section.", after: 3.5 },
-        { text: "I rewrite it by hand, then Refine polishes a section and keeps my best lines.", after: 8.1 },
-        { text: "And one click puts my old text back.", after: 6.8 },
-        { text: "In a book project, a scene can go to a review agent.", after: 3.6 },
-        { text: "I pick what it checks, like tone and flow,", after: 4.1 },
-        { text: "and the edits come back as redlines that I accept or reject.", after: 4.8 },
+        "An article starts as a brainstorm. I throw half-formed thoughts at the assistant.",
+        "When the angle is clear, it pulls the idea out of the chat.",
+        "Step two is the outline. Sections, notes, and a word budget for each.",
+        "Every section is mine to edit, move or cut.",
+        "Then I pick a voice, and it writes the first draft, section by section.",
+        "I rewrite it by hand, then Refine polishes a section and keeps my best lines.",
+        "And one click puts my old text back.",
+        "In a book project, a scene can go to a review agent.",
+        "I pick what it checks, like tone and flow,",
+        "and the edits come back as redlines that I accept or reject.",
       ],
       build(s) {
         const chipHtml = (mark, text) => `<span class="step-chip"><b>${mark}</b>${text}</span>`;
@@ -328,25 +338,26 @@ export default {
           $(".total-words").textContent = total();
         };
 
-        /* 0. Home: start an article. */
-        s.in(".topline", { at: 0.2 });
-        s.in(".win", { at: 0.15, from: "zoom", dur: 1 }).sfx("whoosh", 0.15);
-        s.cursor(".plus", { at: home + 2.1, dur: 0.8, then: () => $(".proj.new").classList.add("choosing") });
-        s.cursor(".kind-article", { at: home + 3.4, dur: 0.7 });
-        s.at(home + 4.3, () => (win.dataset.view = "art"));
-        s.sfx("done", home + 4.3);
-        s.cursorHide(home + 4.6);
+        /* 0. Home: start an article while the workspace is introduced. */
+        const span = (line) => s.cueEnd(line) - s.cue(line);
+        s.in(".topline", { at: 0.1, dur: 0.5 });
+        s.in(".win", { at: 0.1, from: "zoom", dur: 0.8 }).sfx("whoosh", 0.1);
+        s.cursor(".plus", { at: home + 1.2, dur: 0.5, then: () => $(".proj.new").classList.add("choosing") });
+        s.cursor(".kind-article", { at: home + 2.3, dur: 0.45 });
+        s.at(home + 2.9, () => (win.dataset.view = "art"));
+        s.sfx("done", home + 2.9);
+        s.cursorHide(home + 3);
 
-        /* 1. Brainstorm in the chat. */
-        chip(1, "Brainstorm", brain - 0.5);
+        /* 1. Brainstorm in the chat: typed and sent inside the line. */
+        chip(1, "Brainstorm", brain - 0.25);
         s.cls(".step.s-brainstorm", "now", 0);
-        s.camera(".chat", { at: brain - 0.3, dur: 1.1, scale: 1.2, ax: 0.68, ay: 0.52 });
-        s.cls(".chat-box", "focus", brain + 0.9);
-        const typed = s.type(".chat-type", CHAT_ME, { at: brain + 1, cps: 27 });
-        s.uncls(".send", "off", brain + 1.1);
+        s.camera(".chat", { at: brain - 0.1, dur: 0.8, scale: 1.2, ax: 0.68, ay: 0.52 });
+        s.cls(".chat-box", "focus", brain + 0.6);
+        const typed = s.type(".chat-type", CHAT_ME, { at: brain + 0.7, cps: 42 });
+        s.uncls(".send", "off", brain + 0.8);
         s.cursor(".send", {
-          at: typed + 0.1,
-          dur: 0.6,
+          at: typed + 0.05,
+          dur: 0.45,
           then: () => {
             $(".chat-type").textContent = "";
             $(".chat-box").classList.remove("focus");
@@ -355,26 +366,26 @@ export default {
             $(".pull-btn").classList.remove("off");
           },
         });
-        s.sfx("pop", typed + 0.7);
-        s.cls(".m-think", "on", typed + 0.95, typed + 2);
-        s.cls(".m-reply", "on", typed + 2).sfx("soft", typed + 2);
+        s.sfx("pop", typed + 0.5);
+        s.cls(".m-think", "on", typed + 0.7, typed + 1.4);
+        s.cls(".m-reply", "on", typed + 1.4).sfx("soft", typed + 1.4);
 
-        /* 2. Pull the idea out of the chat. */
-        s.cursor(".pull-btn", { at: pull + 0.4, dur: 0.7, then: (el) => (el.textContent = "Summarizing...") });
-        s.cursorHide(pull + 1.4);
-        s.camera(".idea", { at: pull + 1.5, dur: 1, scale: 1.3, ax: 0.5, ay: 0.56 });
-        s.text(".pull-btn", "Pull the idea from this chat", pull + 2.5);
-        const ideaEnd = s.type(".idea-text", IDEA, { at: pull + 2.5, cps: 62 });
+        /* 2. Pull the idea out of the chat; it is written out before the line ends. */
+        s.cursor(".pull-btn", { at: pull + 0.1, dur: 0.5, then: (el) => (el.textContent = "Summarizing...") });
+        s.cursorHide(pull + 0.8);
+        s.camera(".idea", { at: pull + 0.85, dur: 0.7, scale: 1.3, ax: 0.5, ay: 0.56 });
+        s.text(".pull-btn", "Pull the idea from this chat", pull + 1.45);
+        const ideaEnd = s.type(".idea-text", IDEA, { at: pull + 1.45, cps: IDEA.length / (s.cueEnd(2) - 0.55 - (pull + 1.45)) });
         s.at(ideaEnd, () => {
           $(".step.s-brainstorm").classList.add("done");
           $(".build-btn").classList.remove("off");
         });
         s.sfx("done", ideaEnd);
 
-        /* 3. The outline. */
+        /* 3. The outline: cards during "sections, notes", the budget label on "word budget". */
         s.cursor(".build-btn", {
-          at: outline - 1.05,
-          dur: 0.7,
+          at: outline - 0.7,
+          dur: 0.5,
           then: () => {
             setStep("outline", 2, "Outline");
             $(".step.s-brainstorm").classList.remove("now");
@@ -382,24 +393,26 @@ export default {
             $(".rebuild-btn").textContent = "Building outline...";
           },
         });
-        chip(2, "Outline", outline - 0.4);
-        s.cursorHide(outline - 0.25);
-        s.camera(".main", { at: outline - 0.15, dur: 1, scale: 1.25, ax: 0.5, ay: 0.5 });
-        s.at(outline + 1, () => {
+        chip(2, "Outline", outline - 0.3);
+        s.cursorHide(outline - 0.1);
+        s.camera(".main", { at: outline - 0.05, dur: 0.75, scale: 1.25, ax: 0.5, ay: 0.5 });
+        s.at(outline + 0.9, () => {
           $(".o-busy").classList.add("gone");
           $(".rebuild-btn").textContent = "Rebuild from idea";
           $(".step.s-outline").classList.add("done");
           $(".side-secs").classList.add("on");
         });
-        s.in(".sec-card", { at: outline + 1, stagger: 0.2, dur: 0.7 }).sfx("pop", outline + 1).sfx("pop", outline + 1.2).sfx("pop", outline + 1.4);
-        s.in(".add-sec", { at: outline + 1.7, from: "fade" });
-        s.ring(".card-a .sec-words", { at: outline + 3, dur: 2, pad: 6, radius: 8 });
-        s.callout(".card-a .sec-words", "Word budget per section", { at: outline + 3, dur: 2, side: "top", gap: 20 });
+        s.in(".sec-card", { at: outline + 0.9, stagger: 0.45, dur: 0.55 }).sfx("pop", outline + 0.9).sfx("pop", outline + 1.35).sfx("pop", outline + 1.8);
+        s.in(".add-sec", { at: outline + 2.1, from: "fade", dur: 0.4 });
+        const budget = outline + span(3) * 0.62;
+        s.ring(".card-a .sec-words", { at: budget, dur: s.cueEnd(3) - budget, pad: 6, radius: 8 });
+        s.callout(".card-a .sec-words", "Word budget per section", { at: budget, dur: s.cueEnd(3) - budget, side: "top", gap: 20 });
 
-        /* 4. Sections are mine to move. */
+        /* 4. Sections are mine to move: the swap lands on "move". */
+        const move = edit + span(4) * 0.62;
         s.cursor(".card-b .up", {
-          at: edit + 0.3,
-          dur: 0.7,
+          at: move - 0.5,
+          dur: 0.5,
           then: () => {
             const b = $(".card-b");
             const c = $(".card-c");
@@ -416,23 +429,23 @@ export default {
             $(".ss-x").classList.replace("ss-x", "ss-b");
           },
         });
-        s.sfx("pop", edit + 1);
-        s.cursorHide(edit + 2.2);
+        s.sfx("pop", move);
+        s.cursorHide(move + 0.4);
 
-        /* 5. Voice, then the first draft. */
-        s.camera(null, { at: draft - 1, dur: 0.95 });
+        /* 5. Voice, then the first draft, which finishes as its line does. */
+        s.camera(null, { at: draft - 0.8, dur: 0.65 });
         s.cursor(".voice-mine", {
-          at: draft + 0.2,
-          dur: 0.7,
+          at: draft - 0.1,
+          dur: 0.5,
           then: (el) => {
             $(".voice-a").classList.remove("on");
             el.classList.add("on");
           },
         });
-        s.ring(".voices", { at: draft + 1, dur: 1.2, pad: 6, radius: 10 });
+        s.ring(".voices", { at: draft + 0.45, dur: 0.6, pad: 6, radius: 10 });
         s.cursor(".write-btn", {
-          at: draft + 2,
-          dur: 0.8,
+          at: draft + 1,
+          dur: 0.5,
           then: () => {
             setStep("draft", 3, "First draft");
             $(".step.s-outline").classList.remove("now");
@@ -442,13 +455,16 @@ export default {
             ["a", "b", "c"].forEach(recount);
           },
         });
-        chip(3, "First draft", draft + 2.5);
-        s.cursorHide(draft + 3);
-        s.camera(".d-body", { at: draft + 3.05, dur: 1, scale: 1.25, ax: 0.5, ay: 0.565 });
-        let clock = draft + 3.4;
-        ["a", "b", "c"].forEach((key, index) => {
+        chip(3, "First draft", draft + 1.35);
+        s.cursorHide(draft + 1.55);
+        s.camera(".d-body", { at: draft + 1.6, dur: 0.7, scale: 1.25, ax: 0.5, ay: 0.565 });
+        const keys = ["a", "b", "c"];
+        const pause = 0.2;
+        let clock = draft + 1.8;
+        const draftCps = keys.reduce((sum, key) => sum + SECTIONS[key].draft.length, 0) / (refine + 0.1 - clock - pause * (keys.length - 1));
+        keys.forEach((key, index) => {
           const from = clock;
-          const end = s.type(`.dsec-${key} .txt`, SECTIONS[key].draft, { at: from, cps: 125, sound: false });
+          const end = s.type(`.dsec-${key} .txt`, SECTIONS[key].draft, { at: from, cps: draftCps, sound: false });
           for (let t = from; t < end; t += 0.09) s.sfx("key", t);
           s.at(from, () => {
             $(`.dsec-${key}`).classList.remove("busy");
@@ -460,33 +476,33 @@ export default {
             $(`.dsec-${key}`).classList.add("has");
             $(".step.s-draft").classList.add("done");
             $(".v-art").classList.add("drafted");
-            const next = ["a", "b", "c"][index + 1];
+            const next = keys[index + 1];
             if (next) {
               $(".progress").textContent = `Drafting section ${index + 2} of 3...`;
               $(`.dsec-${next}`).classList.add("busy");
             } else $(".progress").textContent = `${total()} / ${TARGET} words`;
           });
           s.sfx("soft", end);
-          clock = end + 0.55;
+          clock = end + pause;
         });
 
-        /* 6. Rewrite by hand, then Refine. */
-        chip(PEN, "Refine", refine - 0.4);
-        const mineEnd = s.type(".dsec-a .tail", MINE, { at: refine + 0.3, cps: 20 });
+        /* 6. Rewrite by hand, then Refine: my line, the click, and the result inside one line. */
+        chip(PEN, "Refine", refine + 0.15);
+        const mineEnd = s.type(".dsec-a .tail", MINE, { at: refine + 0.4, cps: 30 });
         s.at(mineEnd, () => {
           recount("a");
           $(".progress").textContent = `${total()} / ${TARGET} words`;
         });
         s.cursor(".dsec-a .refine", {
-          at: mineEnd + 0.5,
-          dur: 0.7,
+          at: mineEnd + 0.1,
+          dur: 0.45,
           then: (el) => {
             el.textContent = "Refining...";
             $(".dsec-a").classList.add("busy");
             $(".progress").textContent = "Refining...";
           },
         });
-        const refined = mineEnd + 2.4;
+        const refined = mineEnd + 1.35;
         s.at(refined, () => {
           $(".dsec-a .txt").textContent = REFINED;
           $(".dsec-a .tail").textContent = "";
@@ -497,23 +513,25 @@ export default {
           $(".progress").textContent = `${total()} / ${TARGET} words`;
         });
         s.sfx("done", refined);
-        s.in(".dsec-a .undo", { at: refined, from: "pop", dur: 0.4 });
-        s.callout(".dsec-a .dsec-body", "Same points. Best lines kept.", { at: refined + 0.5, dur: 2, side: "right", gap: 22 });
+        s.in(".dsec-a .undo", { at: refined, from: "pop", dur: 0.35 });
+        s.callout(".dsec-a .dsec-body", "Same points. Best lines kept.", { at: refined + 0.25, dur: s.cueEnd(6) - refined - 0.25, side: "right", gap: 22 });
 
-        /* 7. Undo AI. */
-        s.cursor(".dsec-a .undo", { at: undo + 0.2, dur: 0.7, click: false });
-        s.ring(".dsec-a .undo", { at: undo + 0.9, dur: 1.5, pad: 6, radius: 10 });
+        /* 7. Undo AI: pointed at for as long as its line. */
+        const leave = book - 0.55;
+        s.cursor(".dsec-a .undo", { at: undo + 0.05, dur: 0.45, click: false });
+        s.ring(".dsec-a .undo", { at: undo + 0.5, dur: leave - 0.35 - (undo + 0.5), pad: 6, radius: 10 });
 
         /* 8. A book scene goes to a review agent. */
-        s.cursorHide(book - 1.15);
-        s.camera(null, { at: book - 1.05, dur: 0.9 });
-        chip(EYE, "Review", book - 0.4);
-        s.at(book - 0.15, () => (win.dataset.view = "book"));
-        s.sfx("soft", book - 0.15);
-        s.ring(".insp", { at: book + 1.6, dur: 1.5, pad: 4, radius: 14 });
+        s.cursorHide(leave - 0.1);
+        s.camera(null, { at: leave, dur: 0.6 });
+        chip(EYE, "Review", book - 0.3);
+        s.at(book - 0.2, () => (win.dataset.view = "book"));
+        s.sfx("soft", book - 0.2);
+        const lean = picks - 0.55;
+        s.ring(".insp", { at: book + span(8) * 0.4, dur: lean - 0.35 - (book + span(8) * 0.4), pad: 4, radius: 14 });
 
-        /* 9. Pick what it checks. */
-        s.camera(".insp", { at: picks - 0.75, dur: 1, scale: 1.15, ax: 0.62, ay: 0.53 });
+        /* 9. Pick what it checks: Tone and Flow on their words, then Run. */
+        s.camera(".insp", { at: lean, dur: 0.65, scale: 1.15, ax: 0.62, ay: 0.53 });
         const pick = (selector, at, dur) =>
           s.cursor(selector, {
             at,
@@ -525,11 +543,12 @@ export default {
               $(".skill-list").textContent = chosen.join(", ");
             },
           });
-        pick(".pick-tone", picks + 0.5, 0.7);
-        pick(".pick-flow", picks + 1.6, 0.5);
+        pick(".pick-tone", picks + span(9) * 0.56 - 0.5, 0.5);
+        pick(".pick-flow", picks + span(9) * 0.78 - 0.4, 0.4);
+        const run = picks + span(9) * 0.96;
         s.cursor(".run", {
-          at: picks + 2.6,
-          dur: 0.6,
+          at: run - 0.38,
+          dur: 0.38,
           then: (el) => {
             el.textContent = "Running...";
             el.classList.add("off");
@@ -537,26 +556,29 @@ export default {
             $(".editor").classList.add("busy");
           },
         });
-        s.cursorHide(picks + 3.45);
-        s.camera(".editor", { at: picks + 3.55, dur: 1, scale: 1.3, ax: 0.5, ay: 0.545 });
+        s.cursorHide(run + 0.1);
+        s.camera(".editor", { at: run + 0.15, dur: 0.65, scale: 1.3, ax: 0.5, ay: 0.545 });
 
-        /* 10. Redlines: accept or reject, then apply. */
-        s.at(redlines + 0.1, () => {
+        /* 10. Redlines: accept on "accept", then apply as the line ends. */
+        const back = Math.max(redlines + 0.3, run + 0.85);
+        s.at(back, () => {
           $(".editor").classList.remove("busy");
           $(".editor").classList.add("red");
           $(".run").textContent = "Run";
           $(".run").classList.remove("off");
           $(".skill-status").textContent = "";
         });
-        s.sfx("done", redlines + 0.1);
-        s.in(".rl", { at: redlines + 0.25, from: "fade", stagger: 0.25, dur: 0.4 });
-        s.cursor(".rl-1 ins", { at: redlines + 1.1, dur: 0.7, press: false, then: () => $(".rl-1").classList.add("open") });
-        s.in(".rl-card", { at: redlines + 1.8, from: "pop", dur: 0.4 }).sfx("pop", redlines + 1.8);
-        s.cursor(".accept", { at: redlines + 2.7, dur: 0.6, then: () => $(".rl-1").classList.remove("open") });
-        s.out(".rl-card", { at: redlines + 3.35, to: "shrink", dur: 0.3 });
+        s.sfx("done", back);
+        s.in(".rl", { at: back + 0.05, from: "fade", stagger: 0.15, dur: 0.35 });
+        s.cursor(".rl-1 ins", { at: back + 0.4, dur: 0.45, press: false, then: () => $(".rl-1").classList.add("open") });
+        s.in(".rl-card", { at: back + 0.85, from: "pop", dur: 0.35 }).sfx("pop", back + 0.85);
+        const accept = redlines + span(10) * 0.7;
+        s.cursor(".accept", { at: accept - 0.45, dur: 0.45, then: () => $(".rl-1").classList.remove("open") });
+        s.out(".rl-card", { at: accept + 0.08, to: "shrink", dur: 0.25 });
+        const apply = redlines + span(10) * 0.9;
         s.cursor(".apply", {
-          at: redlines + 3.8,
-          dur: 0.6,
+          at: apply - 0.4,
+          dur: 0.4,
           then: () => {
             $(".ed-plain .p1").textContent = "Her hands would not settle before";
             $(".ed-plain .p2").textContent = "and";
@@ -565,13 +587,14 @@ export default {
             $(".scene-count").textContent = `${words($(".ed-plain").textContent)} words`;
           },
         });
-        s.sfx("done", redlines + 4.4);
-        s.cursorHide(redlines + 4.65);
+        s.sfx("done", apply);
+        s.cursorHide(apply + 0.3);
       },
     },
     {
       id: "recap",
-      dur: 6.8,
+      dur: 0,
+      tail: 1,
       say: ["Idea, outline, draft, review.", "One step at a time, and I stay the writer."],
       build(s) {
         const steps = ["Idea", "Outline", "Draft", "Review"];
@@ -582,21 +605,27 @@ export default {
           </div>`;
         const stops = s.$$(".stop");
         const rails = s.$$(".rail");
-        s.in(stops, { at: 0.1, stagger: 0.08 });
-        s.in(rails, { at: 0.2, from: "fade", stagger: 0.08 });
-        [0.15, 0.75, 1.3, 1.85].forEach((offset, index) => {
-          const at = s.cue(0) + offset;
+        s.in(stops, { at: 0.05, stagger: 0.06, dur: 0.45 });
+        s.in(rails, { at: 0.1, from: "fade", stagger: 0.06, dur: 0.4 });
+        // One stop per spoken word.
+        const spoken = s.cueEnd(0) - s.cue(0);
+        [0.03, 0.31, 0.56, 0.85].forEach((share, index) => {
+          const at = s.cue(0) + spoken * share;
           s.cls(stops[index], "done", at).sfx("tick", at);
           if (rails[index]) s.cls(rails[index], "done", at + 0.1);
         });
-        s.in(splitWords(s.$(".headline")), { at: s.cue(1) - 0.1, stagger: 0.09, dur: 0.7 });
+        // The headline arrives in the two halves the line is spoken in.
+        const head = splitWords(s.$(".headline"));
+        const mine = s.$$(".headline em .w");
+        s.in(head.filter((word) => !mine.includes(word)), { at: s.cue(1) - 0.1, stagger: 0.07, dur: 0.55 });
+        s.in(mine, { at: s.cue(1) + (s.cueEnd(1) - s.cue(1)) * 0.5, stagger: 0.07, dur: 0.55 });
         s.sfx("done", s.cue(1));
       },
     },
     {
       id: "end",
-      dur: "fill",
-      min: 6,
+      dur: 0,
+      tail: 2.6,
       say: ["Storia is live, behind an access code."],
       build(s) {
         s.root.innerHTML = `
@@ -606,10 +635,10 @@ export default {
             <p class="end-url"><i></i>writer.daviddemos.com</p>
             <p class="end-note">Access code required</p>
           </div>`;
-        s.in(".kicker", { at: 0.2, from: "fade" });
-        s.in(".headline", { at: 0.3, from: "zoom", dur: 0.9 });
-        s.in(".end-url", { at: 1, from: "pop" }).sfx("pop", 1);
-        s.in(".end-note", { at: 1.5, from: "fade" });
+        s.in(".kicker", { at: 0.1, from: "fade", dur: 0.4 });
+        s.in(".headline", { at: 0.15, from: "zoom", dur: 0.7 });
+        s.in(".end-url", { at: 0.7, from: "pop", dur: 0.45 }).sfx("pop", 0.7);
+        s.in(".end-note", { at: s.cue(0) + (s.cueEnd(0) - s.cue(0)) * 0.5, from: "fade", dur: 0.4 });
       },
     },
   ],

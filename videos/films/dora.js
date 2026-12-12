@@ -1,4 +1,4 @@
-// Dora the GEO Explorer: the 90-second explainer.
+// Dora the GEO Explorer: the explainer, paced to the voice.
 // The interface is a recreation of the real dark dashboard. Every brand, question,
 // answer, website and number below is invented for the film.
 
@@ -62,10 +62,12 @@ export default {
   ink: "#f4f4f5",
   dark: true,
   score: { bpm: 92, transpose: -3 },
+  // Paced to the voice: every action hangs off a narration cue and there is no fill
+  // scene, so the film is as long as the narration needs (about 74 s), not a fixed 90.
   scenes: [
     {
       id: "intro",
-      dur: 9,
+      dur: 0,
       music: 0,
       say: ["People used to search for a product. Now they just ask an AI assistant.", "So is your brand in the answer?"],
       build(s) {
@@ -79,17 +81,18 @@ export default {
             </div>
             <p class="subhead">Is your brand <em>in the answer?</em></p>
           </div>`;
-        s.in(".kicker", { at: 0.2, from: "fade" });
-        s.in(splitWords(s.$(".headline")), { at: 0.45, stagger: 0.12, dur: 0.8 });
-        s.in(".ask-pill.old", { at: s.cue(0) + 1.1, from: "pop" }).sfx("pop", s.cue(0) + 1.1);
-        s.cls(".ask-pill.old", "gone", s.cue(0) + 2.9).sfx("tick", s.cue(0) + 2.9);
-        s.in(".ask-pill.new", { at: s.cue(0) + 3.2, from: "pop" }).sfx("pop", s.cue(0) + 3.2);
-        s.in(splitWords(s.$(".subhead")), { at: s.cue(1), stagger: 0.1, dur: 0.7 });
+        s.in(".kicker", { at: 0.1, from: "fade", dur: 0.4 });
+        s.in(splitWords(s.$(".headline")), { at: 0.2, stagger: 0.09, dur: 0.6 });
+        // The search pill on "search for a product"; struck out and replaced on "Now they just ask".
+        s.in(".ask-pill.old", { at: s.cue(0) + 0.7, from: "pop", dur: 0.45 }).sfx("pop", s.cue(0) + 0.7);
+        s.cls(".ask-pill.old", "gone", s.cue(0) + 2).sfx("tick", s.cue(0) + 2);
+        s.in(".ask-pill.new", { at: s.cue(0) + 2.3, from: "pop", dur: 0.45 }).sfx("pop", s.cue(0) + 2.3);
+        s.in(splitWords(s.$(".subhead")), { at: s.cue(1), stagger: 0.08, dur: 0.55 });
       },
     },
     {
       id: "answer",
-      dur: 7.5,
+      dur: 0,
       say: ["The answer names three or four companies.", "If yours isn't one of them, you'd never know."],
       build(s) {
         const picks = [
@@ -107,33 +110,36 @@ export default {
               <p class="pick ghost"><b>?</b><strong>Your brand</strong><span>Not mentioned</span></p>
             </div>
           </div>`;
-        s.in(".topline", { at: 0.1 });
-        s.in(".talk-q", { at: 0.3, from: "pop", dur: 0.5 }).sfx("pop", 0.3);
-        s.in(".talk-a", { at: s.cue(0) + 0.2, from: "up", dur: 0.6 });
+        s.in(".topline", { at: 0.05, dur: 0.5 });
+        s.in(".talk-q", { at: 0.1, from: "pop", dur: 0.45 }).sfx("pop", 0.1);
+        s.in(".talk-a", { at: s.cue(0) + 0.05, from: "up", dur: 0.5 });
+        // The three names land across the first line; the missing one opens the second.
+        const spoken = s.cueEnd(0) - s.cue(0);
         s.$$(".pick:not(.ghost)").forEach((pick, index) => {
-          const at = s.cue(0) + 0.8 + index * 0.55;
-          s.in(pick, { at, from: "right", dur: 0.5 }).sfx("soft", at);
+          const at = s.cue(0) + spoken * (0.2 + index * 0.22);
+          s.in(pick, { at, from: "right", dur: 0.45 }).sfx("soft", at);
         });
-        s.in(".pick.ghost", { at: s.cue(1) + 0.3, from: "pop", dur: 0.5 }).sfx("tick", s.cue(1) + 0.3);
+        s.in(".pick.ghost", { at: s.cue(1) + 0.15, from: "pop", dur: 0.45 }).sfx("tick", s.cue(1) + 0.15);
       },
     },
     {
       id: "app",
-      dur: 57.5,
+      dur: 0,
+      tail: 0.7,
       music: 2,
       say: [
         "So I built Dora the GEO Explorer. It checks how a brand shows up in AI answers.",
         "You give it a website.",
-        { text: "It reads the site, then suggests topics and the questions people might ask.", after: 3.1 },
+        "It reads the site, then suggests topics and the questions people might ask.",
         "Up to five go into one report.",
-        { text: "Each question goes to an AI assistant that has no idea which brand I'm tracking.", after: 3.1 },
+        "Each question goes to an AI assistant that has no idea which brand I'm tracking.",
         "A second pass reads every answer and notes each brand, its position and its tone.",
-        { text: "The report ranks you against your competitors.", after: 6.5 },
-        { text: "Visibility is how often you're mentioned. Placement is how early.", after: 3.7 },
+        "The report ranks you against your competitors.",
+        "Visibility is how often you're mentioned. Placement is how early.",
         "Sentiment is the tone, and share of voice is your slice of all the mentions.",
         "You can also see which websites the answers point to,",
         "and read every answer in full.",
-        { text: "Then it writes a short list of things to fix.", after: 3.7 },
+        "Then it writes a short list of things to fix.",
       ],
       build(s) {
         s.root.innerHTML = `
@@ -294,36 +300,36 @@ export default {
         const page = (name, at) => s.at(at, () => (win.dataset.page = name));
         const chip = (number, text, at) => s.swap(".topline", `<span class="step-chip"><b>${number}</b>${text}</span>`, at);
 
-        // 1. Add the brand.
-        s.in(".topline", { at: 0.2 });
-        s.in(".win", { at: 0.15, from: "zoom", dur: 1 }).sfx("whoosh", 0.15);
-        const closer = (at) => s.camera(".do-main", { at, dur: 1.1, scale: 1.3, ax: 0.5, ay: 0.49 });
-        closer(s.cue(0) + 2.6);
-        s.cursor(".f-url", { at: give - 0.7, dur: 0.8, ax: 0.4, press: false });
-        s.cls(".f-url", "focus", give + 0.1, give + 1.6);
-        s.type(".f-url .val", "pedalund.example", { at: give + 0.25, cps: 14 });
-        s.type(".f-name .val", "pedalund", { at: give + 0.25, cps: 14, sound: false });
-        s.cursor(".analyze-btn", { at: give + 1.65, dur: 0.6, then: (el) => ((el.querySelector("span").textContent = "Analyzing brand..."), el.classList.add("busy")) });
-        s.cursorHide(give + 2.6);
+        // 1. Add the brand: the address is typed and sent while "You give it a website" is said.
+        s.in(".topline", { at: 0.1, dur: 0.5 });
+        s.in(".win", { at: 0.1, from: "zoom", dur: 0.8 }).sfx("whoosh", 0.1);
+        const closer = (at, dur) => s.camera(".do-main", { at, dur, scale: 1.3, ax: 0.5, ay: 0.49 });
+        closer(s.cue(0) + 2.4, 0.9);
+        s.cursor(".f-url", { at: give - 0.65, dur: 0.5, ax: 0.4, press: false });
+        s.cls(".f-url", "focus", give - 0.15, give + 0.75);
+        s.type(".f-url .val", "pedalund.example", { at: give - 0.1, cps: 22 });
+        s.type(".f-name .val", "pedalund", { at: give - 0.1, cps: 22, sound: false });
+        s.cursor(".analyze-btn", { at: give + 0.7, dur: 0.4, then: (el) => ((el.querySelector("span").textContent = "Analyzing brand..."), el.classList.add("busy")) });
+        s.cursorHide(reads + 0.4);
 
-        // 2. Topics, then the questions.
-        chip(2, "Topics and questions", reads - 0.45);
-        page("topics", reads - 0.2);
-        s.in(".topic", { at: reads, stagger: 0.07, dur: 0.5 });
-        s.anim(".pg-topics .pg-in", [{ translate: "0 0" }, { translate: "0 -150px" }], { at: reads + 1.5, dur: 0.7, ease: EASE_IN_OUT });
-        s.cursor(".gen-btn", { at: reads + 2.3, dur: 0.7 });
-        page("prompts", reads + 3.15);
-        s.in(".pr-topic", { at: reads + 3.3, stagger: 0.1, dur: 0.5 });
-        s.in(".pr", { at: reads + 3.5, stagger: 0.14, dur: 0.5, from: "right" });
-        s.cursorHide(reads + 3.4);
-        s.ring(".pr-count", { at: five + 0.1, dur: 1.5, pad: 9, radius: 12 });
-        s.callout(".pr-count", "Up to 5 prompts per report", { at: five + 0.1, dur: 1.5, side: "left", gap: 30 });
-        s.cursor(".start-btn", { at: five + 1.6, dur: 0.7, then: (el) => (el.querySelector("span").textContent = "Starting...") });
-        s.cursorHide(five + 2.6);
+        // 2. Topics on "then suggests topics", the questions on "and the questions".
+        chip(2, "Topics and questions", reads + 0.8);
+        page("topics", reads + 1);
+        s.in(".topic", { at: reads + 1.1, stagger: 0.05, dur: 0.4 });
+        s.anim(".pg-topics .pg-in", [{ translate: "0 0" }, { translate: "0 -150px" }], { at: reads + 1.9, dur: 0.45, ease: EASE_IN_OUT });
+        s.cursor(".gen-btn", { at: reads + 2.38, dur: 0.4 });
+        page("prompts", reads + 2.85);
+        s.cursorHide(reads + 2.95);
+        s.in(".pr-topic", { at: reads + 2.95, stagger: 0.08, dur: 0.4 });
+        s.in(".pr", { at: reads + 3.1, stagger: 0.1, dur: 0.4, from: "right" });
+        s.ring(".pr-count", { at: five + 0.05, dur: 1.45, pad: 9, radius: 12 });
+        s.callout(".pr-count", "Up to 5 prompts per report", { at: five + 0.05, dur: 1.45, side: "left", gap: 30 });
+        s.cursor(".start-btn", { at: five + 1.55, dur: 0.45, then: (el) => (el.querySelector("span").textContent = "Starting...") });
+        s.cursorHide(five + 2.2);
 
         // 3. Asked blind.
-        chip(3, "Asked blind", blind - 0.45);
-        s.camera(null, { at: blind - 0.6, dur: 0.8 });
+        chip(3, "Asked blind", blind - 0.3);
+        s.camera(null, { at: blind - 0.55, dur: 0.6 });
         page("run", blind - 0.3);
         const progress = (from, to, at, dur) =>
           s.tween(
@@ -337,75 +343,78 @@ export default {
             "linear",
           );
         s.text(".run-stage span", "Asking the AI", blind + 0.1);
-        s.in(".lab", { at: blind + 0.1, from: "up", dur: 0.7 }).sfx("whoosh", blind + 0.1);
-        s.type(".lab-q span", QUESTION, { at: blind + 0.6, cps: 34 });
-        s.in(".lab-flags span", { at: blind + 2.1, stagger: 0.5, from: "pop", dur: 0.45 });
-        s.sfx("tick", blind + 3.1);
-        s.in(".lab-a", { at: blind + 4, from: "fade", dur: 0.7 });
-        progress(3, 42, blind + 0.5, 4.8);
+        s.in(".lab", { at: blind, from: "up", dur: 0.5 }).sfx("whoosh", blind);
+        s.type(".lab-q span", QUESTION, { at: blind + 0.35, cps: 42 });
+        s.in(".lab-flags span", { at: blind + 1.9, stagger: 0.45, from: "pop", dur: 0.4 });
+        s.sfx("tick", blind + 2.8);
+        s.in(".lab-a", { at: blind + 3.5, from: "fade", dur: 0.5 });
+        progress(3, 42, blind + 0.3, s.cueEnd(4) - blind - 0.3);
 
-        // 4. Scored by a second pass.
-        chip(4, "Then scored", judge - 0.45);
+        // 4. Scored by a second pass: one row per brand, spread across the line.
+        chip(4, "Then scored", judge - 0.2);
         s.text(".run-stage span", "Scoring answers", judge);
-        s.in(".lab-score > small", { at: judge, from: "fade" });
+        s.in(".lab-score > small", { at: judge, from: "fade", dur: 0.4 });
         s.$$(".lab-row").forEach((row, index) => {
-          const at = judge + 1.5 + index * 0.9;
+          const at = judge + 1.6 + index * 0.9;
           s.cls(s.$$(".lab-a b")[index], "hit", at);
-          s.in(row, { at, from: "right", dur: 0.5 }).sfx("pop", at);
+          s.in(row, { at, from: "right", dur: 0.45 }).sfx("pop", at);
         });
-        s.in(".lab-foot", { at: judge + 4.4, from: "fade" });
-        progress(42, 83, judge + 0.2, 4.4);
-        s.text(".run-stage span", "Writing insights", ranks - 1.5);
-        progress(83, 100, ranks - 1.5, 0.8);
+        s.in(".lab-foot", { at: judge + 4.2, from: "fade", dur: 0.4 });
+        progress(42, 83, judge + 0.1, 4.1);
+        s.text(".run-stage span", "Writing insights", judge + 4.3);
+        progress(83, 100, judge + 4.3, 0.7);
 
         // 5. The report.
-        chip(5, "Read the report", ranks - 0.45);
-        s.out(".lab", { at: ranks - 0.6, to: "down", dur: 0.35 });
-        page("dash", ranks - 0.25);
-        s.sfx("done", ranks - 0.2);
-        s.in(".brow", { at: ranks, stagger: 0.12, dur: 0.6 });
-        s.in(".stats > div", { at: ranks + 0.7, stagger: 0.1, dur: 0.6 });
-        s.count(".n-vis", 0, 60, { at: ranks + 0.9, dur: 1, format: (v) => `${Math.round(v)}%` });
-        s.count(".n-sov", 0, 19, { at: ranks + 1, dur: 1, format: (v) => `${Math.round(v)}%` });
-        s.count(".n-sen", 0, 77, { at: ranks + 1.1, dur: 1 });
-        s.count(".n-pla", 0, 2.3, { at: ranks + 1.2, dur: 1, format: (v) => v.toFixed(1) });
-        s.camera(".btable", { at: ranks + 2.3, dur: 1.1, scale: 1.3, ax: 0.5, ay: 0.545 });
-        const point = (cell, text, at, dur) => {
-          s.ring(`.you ${cell}`, { at, dur, pad: 4, radius: 12 });
-          s.callout(`.you ${cell}`, text, { at, dur, side: "bottom", gap: 22 });
+        chip(5, "Read the report", ranks - 0.25);
+        s.out(".lab", { at: ranks - 0.35, to: "down", dur: 0.3 });
+        page("dash", ranks - 0.15);
+        s.sfx("done", ranks - 0.1);
+        s.in(".brow", { at: ranks + 0.05, stagger: 0.08, dur: 0.45 });
+        s.in(".stats > div", { at: ranks + 0.4, stagger: 0.07, dur: 0.45 });
+        s.count(".n-vis", 0, 60, { at: ranks + 0.5, dur: 0.8, format: (v) => `${Math.round(v)}%` });
+        s.count(".n-sov", 0, 19, { at: ranks + 0.57, dur: 0.8, format: (v) => `${Math.round(v)}%` });
+        s.count(".n-sen", 0, 77, { at: ranks + 0.64, dur: 0.8 });
+        s.count(".n-pla", 0, 2.3, { at: ranks + 0.71, dur: 0.8, format: (v) => v.toFixed(1) });
+        s.camera(".btable", { at: ranks + 1.6, dur: 0.8, scale: 1.3, ax: 0.5, ay: 0.545 });
+        // Each label is up for as long as its measure is being described.
+        const point = (cell, text, at, until) => {
+          s.ring(`.you ${cell}`, { at, dur: until - at, pad: 4, radius: 12 });
+          s.callout(`.you ${cell}`, text, { at, dur: until - at, side: "bottom", gap: 22 });
         };
-        point(".c-vis", "Named in 3 of 5 answers", vis + 0.1, 2.1);
-        point(".c-pla", "Average position when named", vis + 2.6, 1.9);
-        point(".c-sen", "Tone, scored 0 to 100", sent + 0.1, 2);
-        point(".c-sov", "Your share of all brand mentions", sent + 2.5, 2.3);
+        point(".c-vis", "Named in 3 of 5 answers", vis + 0.05, vis + 2.55);
+        point(".c-pla", "Average position when named", vis + 2.9, s.cueEnd(7) - 0.15);
+        point(".c-sen", "Tone, scored 0 to 100", sent + 0.05, sent + 1.7);
+        point(".c-sov", "Your share of all brand mentions", sent + 2.05, s.cueEnd(8) - 0.15);
 
         // 6. Sources and full answers.
-        chip(6, "Sources and answers", sites - 0.45);
-        closer(sites - 0.5);
-        s.cursor(".tab-sources", { at: sites + 0.7, dur: 0.6, then: () => (win.dataset.tab = "sources") });
-        s.in(".src", { at: sites + 1.4, stagger: 0.09, dur: 0.5 });
-        s.$$(".src strong").forEach((el, index) => s.count(el, 0, Number(el.dataset.n), { at: sites + 1.5 + index * 0.09, dur: 0.7 }));
-        s.cursor(".tab-responses", { at: full - 0.55, dur: 0.6, then: () => (win.dataset.tab = "responses") });
-        s.in(".resp", { at: full + 0.15, stagger: 0.07, dur: 0.5 });
-        s.cursor(".resp .resp-head", { at: full + 1, dur: 0.6, ax: 0.3, press: false, then: (el) => el.parentNode.classList.add("open") });
-        s.sfx("pop", full + 1.6);
-        s.in(".resp-body > *", { at: full + 1.75, stagger: 0.08, dur: 0.5, from: "fade" });
+        chip(6, "Sources and answers", sites - 0.2);
+        closer(sites - 0.1, 0.6);
+        s.cursor(".tab-sources", { at: sites + 0.52, dur: 0.4, then: () => (win.dataset.tab = "sources") });
+        s.in(".src", { at: sites + 0.97, stagger: 0.07, dur: 0.4 });
+        s.$$(".src strong").forEach((el, index) => s.count(el, 0, Number(el.dataset.n), { at: sites + 1.05 + index * 0.07, dur: 0.6 }));
+        s.cursor(".tab-responses", { at: full - 0.85, dur: 0.4, then: () => (win.dataset.tab = "responses") });
+        s.in(".resp", { at: full - 0.4, stagger: 0.05, dur: 0.4 });
+        s.cursor(".resp .resp-head", { at: full + 0.1, dur: 0.4, ax: 0.3, press: false, then: (el) => el.parentNode.classList.add("open") });
+        s.sfx("pop", full + 0.5);
+        s.in(".resp-body > *", { at: full + 0.55, stagger: 0.06, dur: 0.4, from: "fade" });
 
         // 7. What to fix.
-        chip(7, "What to fix", fix - 0.45);
-        s.cursorHide(fix - 0.5);
-        s.at(fix - 0.2, () => {
+        chip(7, "What to fix", fix - 0.2);
+        s.cursorHide(fix - 0.3);
+        s.at(fix, () => {
           const y = s.$(".insights").offsetTop - 26;
-          s.anim(".pg-dash .pg-in", [{ translate: "0 0" }, { translate: `0 ${-y}px` }], { at: fix - 0.2, dur: 0.9, ease: EASE_IN_OUT });
+          s.anim(".pg-dash .pg-in", [{ translate: "0 0" }, { translate: `0 ${-y}px` }], { at: fix, dur: 0.7, ease: EASE_IN_OUT });
         });
-        s.sfx("whoosh", fix - 0.2);
-        s.in(".task", { at: fix + 0.7, stagger: 0.28, dur: 0.6, from: "right" });
-        [0, 1, 2].forEach((index) => s.sfx("soft", fix + 0.7 + index * 0.28));
+        s.sfx("whoosh", fix);
+        s.in(".task", { at: fix + 0.45, stagger: 0.18, dur: 0.5, from: "right" });
+        [0, 1, 2].forEach((index) => s.sfx("soft", fix + 0.45 + index * 0.18));
       },
     },
     {
       id: "recap",
-      dur: 6,
+      dur: 0,
+      // The last clip ends on half a second of quiet, so the scene needs little more.
+      tail: 0.2,
       say: ["Ask, score, compare.", "That's how AI sees your brand."],
       build(s) {
         s.root.innerHTML = `
@@ -413,18 +422,20 @@ export default {
             <p class="trio"><span><b>1</b>Ask</span><span><b>2</b>Score</span><span><b>3</b>Compare</span></p>
             <h2 class="headline md">How AI sees <em>your brand.</em></h2>
           </div>`;
+        // One chip per spoken word.
+        const spoken = s.cueEnd(0) - s.cue(0);
         s.$$(".trio span").forEach((word, index) => {
-          const at = s.cue(0) + index * 0.55;
-          s.in(word, { at, from: "pop", dur: 0.5 }).sfx("tick", at);
+          const at = s.cue(0) + spoken * [0, 0.31, 0.71][index] - 0.05;
+          s.in(word, { at, from: "pop", dur: 0.45 }).sfx("tick", at);
         });
-        s.in(splitWords(s.$(".headline")), { at: s.cue(1) - 0.1, stagger: 0.1, dur: 0.7 });
+        s.in(splitWords(s.$(".headline")), { at: s.cue(1) - 0.1, stagger: 0.08, dur: 0.55 });
         s.sfx("done", s.cue(1));
       },
     },
     {
       id: "end",
-      dur: "fill",
-      min: 6,
+      dur: 0,
+      tail: 2.6,
       say: ["Dora is live, with an open demo to explore."],
       build(s) {
         s.root.innerHTML = `
@@ -434,10 +445,10 @@ export default {
             <p class="end-url"><i></i>geo.daviddemos.com</p>
             <p class="end-note">Live · open demo</p>
           </div>`;
-        s.in(".kicker", { at: 0.2, from: "fade" });
-        s.in(".headline", { at: 0.3, from: "zoom", dur: 0.9 });
-        s.in(".end-url", { at: 1, from: "pop" }).sfx("pop", 1);
-        s.in(".end-note", { at: 1.5, from: "fade" });
+        s.in(".kicker", { at: 0.1, from: "fade", dur: 0.4 });
+        s.in(".headline", { at: 0.15, from: "zoom", dur: 0.7 });
+        s.in(".end-url", { at: 0.7, from: "pop", dur: 0.45 }).sfx("pop", 0.7);
+        s.in(".end-note", { at: 1.1, from: "fade", dur: 0.4 });
       },
     },
   ],

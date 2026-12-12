@@ -46,8 +46,8 @@
 .film-dora .do-top b { font-weight: 600; }
 .film-dora .do-top em { margin-left: auto; font-style: normal; font-size: 16px; color: var(--n500); }
 .film-dora .do-main { position: absolute; inset: 58px 0 0; overflow: hidden; }
-.film-dora .pg { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
-.film-dora .win[data-page="analyze"] .pg-analyze, .film-dora .win[data-page="topics"] .pg-topics, .film-dora .win[data-page="prompts"] .pg-prompts, .film-dora .win[data-page="run"] .pg-run, .film-dora .win[data-page="dash"] .pg-dash { opacity: 1; visibility: visible; transition: opacity .35s .12s, visibility 0s; }
+.film-dora .pg { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s; }
+.film-dora .win[data-page="analyze"] .pg-analyze, .film-dora .win[data-page="topics"] .pg-topics, .film-dora .win[data-page="prompts"] .pg-prompts, .film-dora .win[data-page="run"] .pg-run, .film-dora .win[data-page="dash"] .pg-dash { opacity: 1; visibility: visible; transition: opacity .28s .08s, visibility 0s; }
 .film-dora .pg-in { position: relative; width: 860px; margin: 0 auto; padding-top: 26px; }
 .film-dora .pg h2 { font-size: 32px; font-weight: 700; letter-spacing: -.02em; }
 .film-dora .pg .lede { margin-top: 6px; font-size: 18px; line-height: 1.45; color: var(--n400); }

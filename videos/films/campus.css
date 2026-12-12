@@ -24,7 +24,7 @@
 .film-campus .fpin.linked { background: rgba(70, 40, 32, .92); box-shadow: 0 0 0 1.5px #a8672f, 0 0 38px -2px rgba(255, 168, 94, .7); }
 .film-campus .fpin.linked .boticon { color: var(--peach); }
 .film-campus .fpin.linked .eye { fill: #6b3513; }
-.film-campus .field-links path { fill: none; stroke: var(--glow); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: .9; transition: stroke-dashoffset .7s cubic-bezier(.65, 0, .35, 1); }
+.film-campus .field-links path { fill: none; stroke: var(--glow); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: .9; transition: stroke-dashoffset .55s cubic-bezier(.65, 0, .35, 1); }
 .film-campus .field-links path.draw { stroke-dashoffset: 0; }
 
 /* ---------- The idea: two people, two agents ---------- */
@@ -43,7 +43,7 @@
 .film-campus .agent b { margin-top: 14px; font-size: 32px; font-weight: 800; letter-spacing: -.02em; }
 .film-campus .agent span { margin-top: 4px; font-size: 21px; color: var(--muted); }
 .film-campus .arc { flex: none; width: 340px; height: 170px; margin: -40px -14px 0; overflow: visible; }
-.film-campus .arc path { fill: none; stroke: var(--glow); stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .8s cubic-bezier(.65, 0, .35, 1); }
+.film-campus .arc path { fill: none; stroke: var(--glow); stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .65s cubic-bezier(.65, 0, .35, 1); }
 .film-campus .arc .line { stroke-width: 3.5; }
 .film-campus .arc .halo { stroke-width: 14; opacity: .16; }
 .film-campus .arc.on path { stroke-dashoffset: 0; }
@@ -82,7 +82,7 @@
 .film-campus .c-ground { transition: opacity .6s; }
 .film-campus .cmap.focused .c-ground { opacity: .4; }
 .film-campus .anchor { position: absolute; left: 512px; top: 454px; width: 2px; height: 2px; }
-.film-campus .link-g path { fill: none; stroke: var(--glow); stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ca-draw 1s cubic-bezier(.65, 0, .35, 1) forwards; }
+.film-campus .link-g path { fill: none; stroke: var(--glow); stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ca-draw .8s cubic-bezier(.65, 0, .35, 1) forwards; }
 .film-campus .link-g .line { stroke-width: 2.6; }
 .film-campus .link-g .halo { stroke-width: 10; opacity: .2; }
 @keyframes ca-draw { to { stroke-dashoffset: 0; } }

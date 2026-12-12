@@ -1,4 +1,4 @@
-// AI Glossary: the 90-second explainer.
+// AI Glossary: the explainer, paced to the voice.
 // The interface is a recreation of the real glossary page and its handout studio.
 // Term names are general AI vocabulary; every definition shown here was written
 // for this film, and the pronunciations are plain-letter respellings.
@@ -225,10 +225,12 @@ export default {
   ink: "#f6efe9",
   dark: true,
   score: { bpm: 92, transpose: -3 },
+  // Paced to the voice: every action hangs off a narration cue and there is no fill
+  // scene, so the film is as long as the narration needs (about 74 s), not a fixed 90.
   scenes: [
     {
       id: "intro",
-      dur: 9.5,
+      dur: 0,
       music: 0,
       say: ["Every AI workshop hits the same wall. The words.", "Token. Agent. Context window. Half the room nods, and half is lost."],
       build(s) {
@@ -241,26 +243,27 @@ export default {
           </div>`;
         const bricks = s.$$(".brick");
         const length = s.cueEnd(1) - s.cue(1);
-        s.in(".kicker", { at: 0.2, from: "fade" });
-        s.in(splitWords(s.$(".headline")), { at: 0.45, stagger: 0.11, dur: 0.8 });
+        s.in(".kicker", { at: 0.1, from: "fade", dur: 0.4 });
+        s.in(splitWords(s.$(".headline")), { at: 0.2, stagger: 0.09, dur: 0.6 });
         // "The words." closes the first line: the wall of jargon arrives with it.
-        const wall = Math.max(2.2, s.cueEnd(0) - 1.1);
-        s.in(bricks, { at: wall, from: "pop", stagger: 0.09, dur: 0.5 });
-        bricks.forEach((_, index) => index % 2 === 0 && s.sfx("soft", wall + index * 0.09));
+        const wall = Math.max(2, s.cueEnd(0) - 1.1);
+        s.in(bricks, { at: wall, from: "pop", stagger: 0.07, dur: 0.45 });
+        bricks.forEach((_, index) => index % 2 === 0 && s.sfx("soft", wall + index * 0.07));
         // Token. Agent. Context window.
-        [0, 0.16, 0.3].forEach((part, index) => {
+        [0, 0.16, 0.32].forEach((part, index) => {
           const at = s.cue(1) + part * length;
           s.cls(bricks[index], "hot", at).sfx("pop", at);
         });
-        // Half the room is lost.
-        const lost = s.cue(1) + 0.72 * length;
-        [1, 3, 5, 6, 8].forEach((index, order) => s.cls(bricks[index], "lost", lost + order * 0.12));
+        // "...and half is lost."
+        const lost = s.cue(1) + 0.78 * length;
+        [1, 3, 5, 6, 8].forEach((index, order) => s.cls(bricks[index], "lost", lost + order * 0.1));
         s.sfx("tick", lost);
       },
     },
     {
       id: "language",
-      dur: 6.1,
+      dur: 0,
+      tail: 0.5,
       say: ["And in a Swedish room, English alone doesn't always land."],
       build(s) {
         const pairs = [
@@ -271,32 +274,35 @@ export default {
         s.root.innerHTML = `
           <h2 class="topline">And then there is <em>the language.</em></h2>
           <div class="pairs">${pairs.map(([en, sv]) => `<p class="pair"><span class="p-en"><small>EN</small>${en}</span><i>${icon(IC.right, 44, 1.6)}</i><span class="p-sv"><small>SV</small>${sv}</span></p>`).join("")}</div>`;
-        s.in(".topline", { at: 0.1 });
-        const start = s.cue(0) + 0.3;
+        s.in(".topline", { at: 0.05, dur: 0.5 });
+        // The three pairs arrive across the first half of the line and are all up before it ends.
+        const start = s.cue(0) + 0.1;
+        const gap = ((s.cueEnd(0) - s.cue(0)) * 0.38) / (pairs.length - 1);
         s.$$(".pair").forEach((pair, index) => {
-          const at = start + index * 0.75;
-          s.in(pair.querySelector(".p-en"), { at, from: "right", dur: 0.6 });
-          s.in(pair.querySelector("i"), { at: at + 0.3, from: "fade", dur: 0.4 });
-          s.in(pair.querySelector(".p-sv"), { at: at + 0.5, from: "right", dur: 0.6 }).sfx("soft", at + 0.5);
+          const at = start + index * gap;
+          s.in(pair.querySelector(".p-en"), { at, from: "right", dur: 0.45 });
+          s.in(pair.querySelector("i"), { at: at + 0.2, from: "fade", dur: 0.3 });
+          s.in(pair.querySelector(".p-sv"), { at: at + 0.35, from: "right", dur: 0.45 }).sfx("soft", at + 0.35);
         });
       },
     },
     {
       id: "app",
-      dur: 55,
-      tail: 1.5,
+      dur: 0,
+      // The last clip already ends on half a second of quiet, so the scene adds little more.
+      tail: 0.3,
       music: 2,
       say: [
         "So I built the AI Glossary. More than seventy AI terms, each explained in plain language.",
-        { text: "Browse by area, or start with the essentials.", after: 6.8 },
-        { text: "Or just search, in English or Swedish.", after: 4.3 },
-        { text: "Every card gives you the word, how to pronounce it, the translation, and a short definition.", after: 4.5 },
-        { text: "One switch turns the whole glossary Swedish.", after: 7.6 },
-        { text: "Then comes the workshop part: the A4 handout.", after: 7.6 },
-        { text: "Open it, and choose the words your room needs.", after: 3.6 },
-        { text: "The page builds itself as you pick, up to eighteen words a page.", after: 4.2 },
-        { text: "You can keep the headings in English and the explanations in Swedish.", after: 6.2 },
-        { text: "Then open the PDF. It's made right in your browser, ready to print.", after: 6.4 },
+        "Browse by area, or start with the essentials.",
+        "Or just search, in English or Swedish.",
+        "Every card gives you the word, how to pronounce it, the translation, and a short definition.",
+        "One switch turns the whole glossary Swedish.",
+        "Then comes the workshop part: the A4 handout.",
+        "Open it, and choose the words your room needs.",
+        "The page builds itself as you pick, up to eighteen words a page.",
+        "You can keep the headings in English and the explanations in Swedish.",
+        "Then open the PDF. It's made right in your browser, ready to print.",
       ],
       build(s) {
         s.root.innerHTML = `
@@ -304,20 +310,24 @@ export default {
           <div class="cam">${browser("glossary.daviddemos.com", page, "gl-win")}</div>`;
 
         const [built, browse, search, anatomy, swedish, workshop, open, build, mixed, print] = Array.from({ length: 10 }, (_, index) => s.cue(index));
+        const length = (line) => s.cueEnd(line) - s.cue(line);
         const win = s.$(".win");
         const chip = (number, text, at) => s.swap(".topline", `<span class="step-chip"><b>${number}</b>${text}</span>`, at);
-        const flash = (target, at) => s.anim(target, [{ opacity: 0.25 }, { opacity: 1 }], { at, dur: 0.5, fill: "none" });
+        const flash = (target, at) => s.anim(target, [{ opacity: 0.25 }, { opacity: 1 }], { at, dur: 0.4, fill: "none" });
 
-        // 1. The front page, then down to the library.
-        s.in(".topline", { at: 0.2 });
-        s.in(".win", { at: 0.15, from: "zoom", dur: 1 }).sfx("whoosh", 0.15);
-        s.ring(".index-bottom span:first-child", { at: built + 2.5, dur: 2.4, pad: 9, radius: 6 });
-        s.anim(".page", [{ transform: "translateY(0)" }, { transform: "translateY(-420px)" }], { at: browse - 1.9, dur: 1.1, ease: "cubic-bezier(.65, 0, .35, 1)" });
-        s.camera(".scroll", { at: browse - 1.1, dur: 1.1, scale: 1.28, ax: 0.5, ay: 0.5 });
-        s.ring(".cat-list", { at: browse + 0.2, dur: 1.5, pad: 6, radius: 6 });
+        // 1. The front page. The count is ringed on "more than seventy AI terms", and the
+        //    page scrolls down to the library on "each explained in plain language".
+        s.in(".topline", { at: 0.1, dur: 0.5 });
+        s.in(".win", { at: 0.1, from: "zoom", dur: 0.8 }).sfx("whoosh", 0.1);
+        s.ring(".index-bottom span:first-child", { at: built + length(0) * 0.36, dur: length(0) * 0.28, pad: 9, radius: 6 });
+        s.anim(".page", [{ transform: "translateY(0)" }, { transform: "translateY(-420px)" }], { at: built + length(0) * 0.7, dur: 0.85, ease: "cubic-bezier(.65, 0, .35, 1)" });
+        s.camera(".scroll", { at: browse - 1.35, dur: 0.85, scale: 1.28, ax: 0.5, ay: 0.5 });
+
+        // 2. Browse: the areas on "by area", the click on "the essentials".
+        s.ring(".cat-list", { at: browse + 0.05, dur: length(1) * 0.36, pad: 6, radius: 6 });
         s.cursor(".cat-ess", {
-          at: browse + 1.9,
-          dur: 0.7,
+          at: browse + length(1) * 0.4,
+          dur: 0.5,
           ax: 0.4,
           then: () => {
             win.classList.add("ess");
@@ -326,61 +336,65 @@ export default {
             s.$(".res-count").textContent = "24";
           },
         });
-        flash(".results", browse + 2.6);
+        flash(".results", browse + length(1) * 0.4 + 0.5);
 
-        // 2. Search.
-        chip(2, "Search in either language", search - 0.4);
-        s.cursor(".searchbox", { at: search - 0.3, dur: 0.7, ax: 0.22, press: false, then: () => win.classList.add("typing-q") });
-        const typed = s.type(".q-in", "token", { at: search + 0.6, cps: 8 });
-        s.at(typed + 0.15, () => {
+        // 3. Search: typed while "Or just search" is said, results in before "in English or Swedish".
+        chip(2, "Search in either language", search - 0.3);
+        s.cursor(".searchbox", { at: search - 0.4, dur: 0.45, ax: 0.22, press: false, then: () => win.classList.add("typing-q") });
+        const typed = s.type(".q-in", "token", { at: search + 0.15, cps: 11 });
+        s.at(typed + 0.12, () => {
           win.classList.add("q");
           s.$(".res-count").textContent = "3";
         });
-        s.in(".grid-found .term-card", { at: typed + 0.15, stagger: 0.1, dur: 0.6 });
-        s.sfx("pop", typed + 0.15);
-        s.cursorHide(typed + 0.6);
+        s.in(".grid-found .term-card", { at: typed + 0.12, stagger: 0.08, dur: 0.5 });
+        s.sfx("pop", typed + 0.12);
+        s.cursorHide(typed + 0.4);
 
-        // 3. What a card holds.
-        s.camera(".grid-found .term-card", { at: anatomy - 1.2, dur: 1.2, scale: 1.7, ax: 0.4, ay: 0.6 });
-        const spoken = s.cueEnd(3) - anatomy;
-        [
-          ["h3", "The word", 0.14, "right"],
-          [".say", "How to say it", 0.34, "right"],
-          [".tr", "The translation", 0.56, "right"],
-          [".def", "A short definition", 0.76, "bottom"],
-        ].forEach(([part, label, share, side]) => {
+        // 4. What a card holds: each label is up for as long as its part of the line.
+        s.camera(".grid-found .term-card", { at: anatomy - 0.75, dur: 0.9, scale: 1.7, ax: 0.4, ay: 0.6 });
+        const parts = [
+          ["h3", "The word", 0.15, "right"],
+          [".say", "How to say it", 0.3, "right"],
+          [".tr", "The translation", 0.5, "right"],
+          [".def", "A short definition", 0.69, "bottom"],
+        ];
+        parts.forEach(([part, label, share, side], index) => {
           const target = s.$(`.grid-found .term-card ${part}`);
-          s.ring(target, { at: anatomy + share * spoken, dur: 1.05, pad: 7, radius: 6 });
-          s.callout(target, label, { at: anatomy + share * spoken, dur: 1.05, side, gap: side === "right" ? 40 : 18 });
+          const at = anatomy + share * length(3);
+          const dur = ((parts[index + 1]?.[2] ?? 0.9) - share) * length(3) - 0.12;
+          s.ring(target, { at, dur, pad: 7, radius: 6 });
+          s.callout(target, label, { at, dur, side, gap: side === "right" ? 40 : 18 });
         });
 
-        // 4. One switch for the language, there and back.
+        // 5. One switch for the language: flipped on "one switch", the Swedish library
+        //    held for the rest of the line, and flipped back under "then comes the workshop part".
         chip(3, "English and Swedish", swedish - 0.3);
-        s.camera(null, { at: swedish - 0.25, dur: 0.9 });
-        s.cursor(".lang-switch", { at: swedish + 0.8, dur: 0.7, press: false, then: () => win.classList.add("sv-on") });
-        s.sfx("pop", swedish + 1.5);
-        flash(".lib", swedish + 1.5);
-        s.cursorHide(swedish + 2);
-        s.camera(".scroll", { at: swedish + 2.3, dur: 1.1, scale: 1.28, ax: 0.5, ay: 0.5 });
-        s.camera(null, { at: swedish + 5.2, dur: 0.9 });
-        s.cursor(".lang-switch", { at: swedish + 6.1, dur: 0.6, press: false, then: () => win.classList.remove("sv-on") });
-        flash(".lib", swedish + 6.7);
+        s.camera(null, { at: s.cueEnd(3) - 0.3, dur: 0.7 });
+        s.cursor(".lang-switch", { at: swedish + 0.2, dur: 0.5, press: false, then: () => win.classList.add("sv-on") });
+        s.sfx("pop", swedish + 0.7);
+        flash(".lib", swedish + 0.7);
+        s.cursorHide(swedish + 0.95);
+        s.camera(".scroll", { at: swedish + 1.05, dur: 0.8, scale: 1.28, ax: 0.5, ay: 0.5 });
+        s.camera(null, { at: workshop - 0.1, dur: 0.7 });
+        s.cursor(".lang-switch", { at: workshop + 0.62, dur: 0.45, press: false, then: () => win.classList.remove("sv-on") });
+        flash(".lib", workshop + 1.07);
 
-        // 5. The handout studio.
-        chip(4, "Build a handout", workshop - 0.3);
-        s.ring(".a4-btn", { at: workshop + 1.1, dur: 1.9, pad: 8, radius: 4 });
-        s.cursor(".a4-btn", { at: open - 0.6, dur: 0.7, then: () => win.classList.add("studio-on") });
-        s.in(".studio", { at: open + 0.1, from: "pop", dur: 0.55 }).sfx("whoosh", open + 0.1);
+        // 6. The handout studio: the button is ringed on "the A4 handout" and clicked on "Open it".
+        chip(4, "Build a handout", workshop - 0.15);
+        const ringed = workshop + length(5) * 0.52;
+        s.ring(".a4-btn", { at: ringed, dur: open - 0.6 - ringed, pad: 8, radius: 4 });
+        s.cursor(".a4-btn", { at: open - 0.5, dur: 0.45, then: () => win.classList.add("studio-on") });
+        s.in(".studio", { at: open, from: "pop", dur: 0.45 }).sfx("whoosh", open);
         s.cursor(".choose-btn", {
-          at: open + 1.3,
-          dur: 0.7,
+          at: open + 0.6,
+          dur: 0.5,
           then: () => {
             s.$(".studio").classList.add("picking");
             s.$(".st-title").textContent = "Choose words";
             s.$(".st-desc").textContent = "Select words to add them to your page.";
           },
         });
-        s.camera(".st-body", { at: open + 2.2, dur: 1.1, scale: 1.3, ax: 0.6, ay: 0.53 });
+        s.camera(".st-body", { at: open + 1.3, dur: 0.8, scale: 1.3, ax: 0.6, ay: 0.53 });
 
         const pick = (id) => {
           const count = s.$$(".pk-chip.on").length + 1;
@@ -393,15 +407,18 @@ export default {
           s.$(".pk-empty").classList.add("gone");
           s.$(".pdf-btn").classList.remove("off");
         };
+        // 7. The five picks are spread over the line, so the page fills while it is described.
+        const firstPick = build + 0.2;
+        const pickGap = (length(7) * 0.7 - 0.2) / (PICKS.length - 1);
         PICKS.forEach((id, index) => {
-          const at = build + 0.1 + index * 0.82;
-          s.cursor(`[data-word="${id}"]`, { at, dur: 0.55, ax: 0.3, press: false, then: () => pick(id) });
-          s.sfx("pop", at + 0.55);
+          const lands = firstPick + index * pickGap;
+          s.cursor(`[data-word="${id}"]`, { at: lands - 0.4, dur: 0.4, ax: 0.3, press: false, then: () => pick(id) });
+          s.sfx("pop", lands);
         });
-        const done = build + 0.1 + PICKS.length * 0.82 + 0.2;
+        const done = firstPick + (PICKS.length - 1) * pickGap + 0.2;
         s.cursor(".done-btn", {
           at: done,
-          dur: 0.6,
+          dur: 0.45,
           then: () => {
             s.$(".studio").classList.remove("picking");
             s.$(".st-title").textContent = "Your A4 handout";
@@ -409,33 +426,36 @@ export default {
           },
         });
 
-        // 6. English headings, Swedish explanations.
-        s.cursor(".mix-toggle .switch", { at: mixed + 0.3, dur: 0.7, press: false, then: () => win.classList.add("mix") });
-        s.sfx("pop", mixed + 1);
-        s.cursorHide(mixed + 1.3);
-        s.camera(".st-paper .p-focus", { at: mixed + 1.5, dur: 1.2, scale: 2.5, ax: 0.5, ay: 0.56 });
-        s.callout(".st-paper .p-term b", "English heading", { at: mixed + 2.9, dur: 2.3, side: "right", gap: 30 });
-        s.callout(".st-paper .p-term:nth-child(2) p", "Swedish explanation", { at: mixed + 3.4, dur: 1.8, side: "right", gap: 30 });
+        // 8. English headings, Swedish explanations: one label per half of the line.
+        s.cursor(".mix-toggle .switch", { at: mixed - 0.3, dur: 0.5, press: false, then: () => win.classList.add("mix") });
+        s.sfx("pop", mixed + 0.2);
+        s.cursorHide(mixed + 0.35);
+        s.camera(".st-paper .p-focus", { at: mixed + 0.4, dur: 0.8, scale: 2.5, ax: 0.5, ay: 0.56 });
+        const labelsOff = s.cueEnd(8) - 0.4;
+        s.callout(".st-paper .p-term b", "English heading", { at: mixed + 1.25, dur: labelsOff - mixed - 1.25, side: "right", gap: 30 });
+        const explained = Math.max(mixed + 1.7, mixed + length(8) * 0.62);
+        s.callout(".st-paper .p-term:nth-child(2) p", "Swedish explanation", { at: explained, dur: labelsOff - explained, side: "right", gap: 30 });
 
-        // 7. The PDF.
+        // 9. The PDF, opened on "Then open the PDF".
         chip(5, "Print it", print - 0.3);
-        s.camera(null, { at: print - 0.6, dur: 1 });
+        s.camera(null, { at: s.cueEnd(8) - 0.08, dur: 0.7 });
         s.cursor(".pdf-btn", {
-          at: print + 0.6,
-          dur: 0.7,
+          at: print + 0.36,
+          dur: 0.45,
           then: () => {
             win.classList.add("pdf");
             s.$(".win-url").textContent = "blob:https://glossary.daviddemos.com/7c1e04a5-2b9d";
           },
         });
-        s.sfx("done", print + 1.3);
-        s.cursorHide(print + 1.6);
-        s.camera(".pdf-paper .p-focus", { at: print + 2.1, dur: 1.2, scale: 1.45, ax: 0.5, ay: 0.58 });
+        s.sfx("done", print + 0.81);
+        s.cursorHide(print + 1.1);
+        s.camera(".pdf-paper .p-focus", { at: print + 1.5, dur: 0.9, scale: 1.45, ax: 0.5, ay: 0.58 });
       },
     },
     {
       id: "recap",
-      dur: 7.6,
+      dur: 0,
+      tail: 0.9,
       say: ["Search. Choose. Print.", "One page, and the whole room is using the same words."],
       build(s) {
         const steps = [
@@ -449,18 +469,19 @@ export default {
             <h2 class="headline md">One page. <em>The same words.</em></h2>
           </div>`;
         const length = s.cueEnd(0) - s.cue(0);
+        // Search. Choose. Print: one chip per spoken word.
         s.$$(".step").forEach((step, index) => {
-          const at = s.cue(0) + (index / 3) * length;
-          s.in(step, { at, from: "pop", dur: 0.5 }).sfx("tick", at);
+          const at = s.cue(0) + [0, 0.38, 0.76][index] * length;
+          s.in(step, { at, from: "pop", dur: 0.45 }).sfx("tick", at);
         });
-        s.in(splitWords(s.$(".headline")), { at: s.cue(1) + 0.1, stagger: 0.12, dur: 0.7 });
-        s.sfx("done", s.cue(1) + 0.1);
+        s.in(splitWords(s.$(".headline")), { at: s.cue(1), stagger: 0.09, dur: 0.55 });
+        s.sfx("done", s.cue(1));
       },
     },
     {
       id: "end",
-      dur: "fill",
-      min: 6,
+      dur: 0,
+      tail: 2.6,
       say: ["The AI Glossary is live, in English and Swedish."],
       build(s) {
         s.root.innerHTML = `
@@ -470,10 +491,10 @@ export default {
             <p class="end-url"><i></i>glossary.daviddemos.com</p>
             <p class="end-note">Live · English and Swedish</p>
           </div>`;
-        s.in(".kicker", { at: 0.2, from: "fade" });
-        s.in(".headline", { at: 0.3, from: "zoom", dur: 0.9 });
-        s.in(".end-url", { at: 1, from: "pop" }).sfx("pop", 1);
-        s.in(".end-note", { at: 1.5, from: "fade" });
+        s.in(".kicker", { at: 0.1, from: "fade", dur: 0.4 });
+        s.in(".headline", { at: 0.15, from: "zoom", dur: 0.7 });
+        s.in(".end-url", { at: 0.7, from: "pop", dur: 0.45 }).sfx("pop", 0.7);
+        s.in(".end-note", { at: 1.1, from: "fade", dur: 0.4 });
       },
     },
   ],

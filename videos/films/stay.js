@@ -1,4 +1,4 @@
-// Stay a little: the 90-second explainer.
+// Stay a little: the explainer film.
 // The interface is a recreation of the real pixel calendar page with invented
 // dates and an invented guest. Nothing here is real availability.
 

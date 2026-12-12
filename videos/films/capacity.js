@@ -1,4 +1,4 @@
-// Capacity: the 90-second explainer.
+// Capacity: the explainer film.
 // The interface is a recreation of the real week board (layout, colours, labels)
 // with an invented week. No task, project or figure here comes from real data.
 
@@ -129,10 +129,12 @@ export default {
   ink: "#f4f3ee",
   dark: true,
   score: { bpm: 116, transpose: 5 },
+  // Paced to the voice: every action hangs off a narration cue and there is no fill
+  // scene, so the film is as long as the narration needs (about 70 s), not a fixed 90.
   scenes: [
     {
       id: "intro",
-      dur: 10,
+      dur: 0,
       music: 0,
       say: ["Every week starts the same way. Someone asks, and I say: sure, I can do that this week.", "Then the hours don't add up."],
       build(s) {
@@ -155,18 +157,19 @@ export default {
               <p><b class="tally-n">0 h</b><span>of a 40 h week</span></p>
             </div>
           </div>`;
-        s.in(".kicker", { at: 0.2, from: "fade" });
-        s.in(splitWords(s.$(".headline")), { at: 0.45, stagger: 0.1, dur: 0.8 });
-        s.in(".tally", { at: 1.6, from: "fade" });
-        // The asks land one by one; the last one tips the week over as the second line starts.
-        const first = s.cue(0) + 2.2;
-        const last = Math.max(s.cue(1) + 0.5, first + 3);
+        s.in(".kicker", { at: 0.1, from: "fade", dur: 0.4 });
+        s.in(splitWords(s.$(".headline")), { at: 0.2, stagger: 0.08, dur: 0.6 });
+        s.in(".tally", { at: 1, from: "fade", dur: 0.5 });
+        // The asks start on "Someone asks" and land one by one; the last one tips the
+        // week over as the second line starts.
+        const first = s.cue(0) + (s.cueEnd(0) - s.cue(0)) * 0.4;
+        const last = s.cue(1) + 0.3;
         let sum = 0;
         s.$$(".ask").forEach((chip, index) => {
           const at = first + ((last - first) * index) / (asks.length - 1);
           sum += asks[index][1];
           const total = sum;
-          s.in(chip, { at, from: "pop", dur: 0.45 }).sfx(index === asks.length - 1 ? "pop" : "soft", at);
+          s.in(chip, { at, from: "pop", dur: 0.4 }).sfx(index === asks.length - 1 ? "pop" : "soft", at);
           s.at(at, () => {
             s.$(".tally-n").textContent = `${total} h`;
             s.$(".tally-bar i").style.width = `${(total / 50) * 100}%`;
@@ -177,7 +180,7 @@ export default {
     },
     {
       id: "day",
-      dur: 8.5,
+      dur: 0,
       say: ["A working day is eight hours.", "My plans kept ignoring that."],
       build(s) {
         s.root.innerHTML = `
@@ -193,8 +196,8 @@ export default {
               </div>
             </div>
           </div>`;
-        s.in(".topline", { at: 0.1 });
-        s.in(".dm", { at: 0.2, from: "zoom", dur: 0.8 });
+        s.in(".topline", { at: 0.05, dur: 0.5 });
+        s.in(".dm", { at: 0.1, from: "zoom", dur: 0.6 });
         const fill = (seg, hours, at) => {
           s.cls(`.dm-seg.${seg}`, "on", at).sfx("soft", at);
           s.at(at, () => {
@@ -203,30 +206,32 @@ export default {
             if (hours > DAY) s.$(".dm").classList.add("over");
           });
         };
-        fill("a", 4, s.cue(0) + 0.5);
-        fill("b", 7, s.cue(0) + 1.5);
-        fill("c", 10, s.cue(1) + 0.5);
-        s.sfx("pop", s.cue(1) + 0.9);
-        s.anim(".dm-pct", [{ scale: "1" }, { scale: "1.25" }, { scale: "1" }], { at: s.cue(1) + 0.6, dur: 0.6 });
+        // Two tasks fit inside the first line; the third goes over as the second begins.
+        fill("a", 4, s.cue(0) + 0.25);
+        fill("b", 7, s.cue(0) + (s.cueEnd(0) - s.cue(0)) * 0.5);
+        fill("c", 10, s.cue(1) + 0.25);
+        s.sfx("pop", s.cue(1) + 0.55);
+        s.anim(".dm-pct", [{ scale: "1" }, { scale: "1.25" }, { scale: "1" }], { at: s.cue(1) + 0.35, dur: 0.5 });
       },
     },
     {
       id: "app",
-      dur: 55,
+      dur: 0,
+      tail: 0.7,
       music: 2,
       say: [
         "So I built Capacity. One board for the week, Monday to Sunday.",
-        { text: "Each day has a meter. Eight hours is a hundred percent.", after: 5 },
-        { text: "Go over, and the day turns red.", after: 4.6 },
-        { text: "To fix it, I drag the task to another day.", after: 3.6 },
-        { text: "Both meters refill straight away.", after: 3.4 },
-        { text: "Drag the edge of a task, and it stretches over more days, with the same hours on each.", after: 3 },
-        { text: "Every change syncs to Notion within seconds, and edits made in Notion come back.", after: 7.2 },
-        { text: "Claude can use it too, through an MCP connector.", after: 6.6 },
-        { text: "I ask it to find room for eight hours of pitch deck.", after: 3.8 },
-        { text: "It reads the week, and books the hours where they fit.", after: 4.4 },
-        { text: "And the board updates while I watch.", after: 4.2 },
-        { text: "No day over eight hours.", after: 3.4 },
+        "Each day has a meter. Eight hours is a hundred percent.",
+        "Go over, and the day turns red.",
+        "To fix it, I drag the task to another day.",
+        "Both meters refill straight away.",
+        "Drag the edge of a task, and it stretches over more days, with the same hours on each.",
+        "Every change syncs to Notion within seconds, and edits made in Notion come back.",
+        "Claude can use it too, through an MCP connector.",
+        "I ask it to find room for eight hours of pitch deck.",
+        "It reads the week, and books the hours where they fit.",
+        "And the board updates while I watch.",
+        "No day over eight hours.",
       ],
       build(s) {
         s.root.innerHTML = `
@@ -251,9 +256,10 @@ export default {
           </div>`;
 
         const [open, meter, red, drag, refill, stretch, notion, claude, ask, books, live, calm] = Array.from({ length: 12 }, (_, index) => s.cue(index));
+        const spoken = (line) => s.cueEnd(line) - s.cue(line);
         const chip = (number, text, at) => s.swap(".topline", `<span class="step-chip"><b>${number}</b>${text}</span>`, at);
         const load = (day) => `.load[data-d="${day}"]`;
-        const bump = (days, at) => days.forEach((day) => s.anim(`${load(day)} .pct`, [{ scale: "1" }, { scale: "1.28" }, { scale: "1" }], { at, dur: 0.55 }));
+        const bump = (days, at) => days.forEach((day) => s.anim(`${load(day)} .pct`, [{ scale: "1" }, { scale: "1.28" }, { scale: "1" }], { at, dur: 0.45 }));
 
         // Puts the board in one of the four states: day meters, person meter and the stat tiles.
         const apply = (index) => {
@@ -294,99 +300,111 @@ export default {
           });
         const SYNCED = "Synced with Notion, both ways";
 
-        // 1. The board arrives and the week loads.
-        s.in(".topline", { at: 0.2 });
-        s.in(".win", { at: 0.15, from: "zoom", dur: 1 }).sfx("whoosh", 0.15);
-        s.at(1.1, () => apply(0));
-        s.in(".item:not(.late)", { at: 1.1, from: "pop", dur: 0.5, stagger: 0.09 });
-        s.sfx("soft", 1.1);
+        // 1. The window arrives on "So I built Capacity"; the week loads on "One board for the week".
+        const loaded = open + spoken(0) * 0.36;
+        s.in(".topline", { at: 0.1, dur: 0.5 });
+        s.in(".win", { at: 0.1, from: "zoom", dur: 0.8 }).sfx("whoosh", 0.1);
+        s.at(loaded, () => apply(0));
+        s.in(".item:not(.late)", { at: loaded, from: "pop", dur: 0.45, stagger: 0.08 });
+        s.sfx("soft", loaded);
 
-        // 2. Day meters: 8 h is 100 %, above that the day is red.
-        chip(2, "Day meters", meter - 0.4);
-        s.camera(load(2), { at: meter - 0.3, dur: 1.2, scale: 1.5, ax: 0.5, ay: 0.47 });
-        s.ring(load(0), { at: meter + 1.1, dur: 2.9, pad: 2, radius: 12 });
-        s.callout(`${load(0)} .full`, "8 h = 100%", { at: meter + 2, dur: 2, side: "left", gap: 16 });
-        s.ring(load(1), { at: red + 0.1, dur: 2.2, pad: 2, radius: 12 });
-        s.callout(`${load(1)} .bar`, "10 h on an 8 h day", { at: red + 0.3, dur: 2, side: "right", gap: 20 });
+        // 2. Day meters: 8 h is 100 %, above that the day is red. One label per spoken line.
+        chip(2, "Day meters", meter - 0.2);
+        s.camera(load(2), { at: meter - 0.15, dur: 0.8, scale: 1.5, ax: 0.5, ay: 0.47 });
+        s.ring(load(0), { at: meter + 0.7, dur: s.cueEnd(1) - meter - 0.75, pad: 2, radius: 12 });
+        const eight = meter + spoken(1) * 0.48; // "Eight hours is a hundred percent."
+        s.callout(`${load(0)} .full`, "8 h = 100%", { at: eight, dur: s.cueEnd(1) - eight, side: "left", gap: 16 });
+        s.ring(load(1), { at: red + 0.05, dur: spoken(2) - 0.2, pad: 2, radius: 12 });
+        s.callout(`${load(1)} .bar`, "10 h on an 8 h day", { at: red + 0.15, dur: spoken(2) - 0.3, side: "right", gap: 20 });
 
-        // 3. Drag the task to another day: Tuesday drops to 50 %, Friday fills to 100 %.
-        chip(3, "Drag to move", drag - 0.4);
-        s.camera(".board", { at: drag - 0.5, dur: 1.1, scale: 1.3, ax: 0.5, ay: 0.5 });
-        const grab = drag + 1.6;
-        s.cursor('.item[data-k="proposal"]', { at: grab - 0.85, dur: 0.8, click: false });
-        s.cls('.item[data-k="proposal"]', "dragging", grab, grab + 1.3).sfx("tick", grab);
-        s.cursor('.slot[data-slot="fri"]', { at: grab + 0.15, dur: 1.1, click: false });
-        s.anim('.item[data-k="proposal"]', [{ translate: "0 0" }, { translate: `${COL * 3}px 0` }], { at: grab + 0.15, dur: 1.1, ease: EASE_IN_OUT });
-        s.at(grab + 1.3, () => apply(1)).sfx("pop", grab + 1.3);
-        bump([1, 4], grab + 1.3);
-        sync("wait", "1 change waiting for Notion", grab + 1.3);
-        sync("ok", SYNCED, grab + 2.9);
-        s.ring(load(1), { at: Math.max(refill + 0.2, grab + 1.5), dur: 1.9, pad: 2, radius: 12 });
-        s.ring(load(4), { at: Math.max(refill + 0.2, grab + 1.5), dur: 1.9, pad: 2, radius: 12 });
+        // 3. Drag the task to another day: it lands as the line ends, and Tuesday drops
+        // to 50 % while Friday fills to 100 % as "Both meters refill" is said.
+        chip(3, "Drag to move", drag - 0.15);
+        s.camera(".board", { at: drag - 0.05, dur: 0.7, scale: 1.3, ax: 0.5, ay: 0.5 });
+        const grab = drag + 1.15;
+        const drop = s.cueEnd(3) - 0.3;
+        s.cursor('.item[data-k="proposal"]', { at: grab - 0.45, dur: 0.4, click: false });
+        s.cls('.item[data-k="proposal"]', "dragging", grab, drop).sfx("tick", grab);
+        s.cursor('.slot[data-slot="fri"]', { at: grab + 0.1, dur: drop - grab - 0.15, click: false });
+        s.anim('.item[data-k="proposal"]', [{ translate: "0 0" }, { translate: `${COL * 3}px 0` }], { at: grab + 0.1, dur: drop - grab - 0.15, ease: EASE_IN_OUT });
+        s.at(drop, () => apply(1)).sfx("pop", drop);
+        bump([1, 4], drop);
+        sync("wait", "1 change waiting for Notion", drop);
+        sync("ok", SYNCED, drop + 1.3);
+        s.ring(load(1), { at: refill + 0.1, dur: spoken(4) - 0.3, pad: 2, radius: 12 });
+        s.ring(load(4), { at: refill + 0.1, dur: spoken(4) - 0.3, pad: 2, radius: 12 });
 
         // 4. Stretch the edge: the same hours on every day, so the total grows.
-        chip(4, "Stretch over days", stretch - 0.4);
-        const pull = stretch + 1.5;
-        s.cursor('.item[data-k="report"]', { at: pull - 0.85, dur: 0.8, click: false, ax: 0.97 });
-        s.cls('.item[data-k="report"]', "dragging", pull, pull + 1.35).sfx("tick", pull);
-        s.cursor('.slot[data-slot="wed"]', { at: pull + 0.15, dur: 1.2, click: false, ax: 0.97 });
-        s.anim('.item[data-k="report"]', [{ marginRight: "4px" }, { marginRight: `${4 - COL * 2}px` }], { at: pull + 0.15, dur: 1.2, ease: EASE_IN_OUT });
-        s.at(pull + 1.35, () => {
+        chip(4, "Stretch over days", stretch - 0.2);
+        const pull = stretch + spoken(5) * 0.2;
+        const land = stretch + spoken(5) * 0.48;
+        s.cursor('.item[data-k="report"]', { at: pull - 0.5, dur: 0.45, click: false, ax: 0.97 });
+        s.cls('.item[data-k="report"]', "dragging", pull, land).sfx("tick", pull);
+        s.cursor('.slot[data-slot="wed"]', { at: pull + 0.1, dur: land - pull - 0.15, click: false, ax: 0.97 });
+        s.anim('.item[data-k="report"]', [{ marginRight: "4px" }, { marginRight: `${4 - COL * 2}px` }], { at: pull + 0.1, dur: land - pull - 0.15, ease: EASE_IN_OUT });
+        s.at(land, () => {
           apply(2);
           s.$('.item[data-k="report"] .m').textContent = "6 h · 2 h/day · Reports";
         });
-        s.sfx("pop", pull + 1.35);
-        bump([1, 2], pull + 1.35);
-        sync("wait", "1 change waiting for Notion", pull + 1.35);
-        s.callout('.item[data-k="report"]', "2 h a day, 6 h in total", { at: pull + 1.8, dur: 2.6, side: "bottom", gap: 18 });
-        s.cursorHide(pull + 2.4);
+        s.sfx("pop", land);
+        bump([1, 2], land);
+        sync("wait", "1 change waiting for Notion", land);
+        s.callout('.item[data-k="report"]', "2 h a day, 6 h in total", { at: land + 0.3, dur: s.cueEnd(5) - land - 0.45, side: "bottom", gap: 18 });
+        s.cursorHide(land + 0.5);
 
         // 5. Notion: the change goes out, the sidebar says so.
-        chip(5, "Notion sync", notion - 0.4);
-        s.camera(null, { at: notion - 0.5, dur: 1 });
-        s.in(".notion", { at: notion + 0.5, from: "left", dur: 0.6 }).sfx("whoosh", notion + 0.5);
-        s.ring(".sync", { at: notion + 0.7, dur: 3.6, pad: 8, radius: 10 });
-        sync("busy", "Syncing with Notion…", notion + 1.1);
-        s.at(notion + 2.3, () => {
+        chip(5, "Notion sync", notion - 0.2);
+        s.camera(null, { at: notion - 0.1, dur: 0.7 });
+        s.in(".notion", { at: notion + 0.25, from: "left", dur: 0.5 }).sfx("whoosh", notion + 0.25);
+        s.ring(".sync", { at: notion + 0.65, dur: spoken(6) * 0.62, pad: 8, radius: 10 });
+        sync("busy", "Syncing with Notion…", notion + spoken(6) * 0.18);
+        const synced = notion + spoken(6) * 0.5; // "within seconds"
+        s.at(synced, () => {
           const row = s.$('.n-row[data-n="1"]');
           row.classList.add("fresh");
           row.querySelector(".n-date").textContent = "15 – 17 Mar";
           row.querySelector(".n-hours").textContent = "6";
         });
-        sync("ok", SYNCED, notion + 2.3);
-        s.sfx("done", notion + 2.3);
+        sync("ok", SYNCED, synced);
+        s.sfx("done", synced);
 
         // 6. Claude, through the MCP connector, plans the pitch deck into the free room.
-        chip(6, "Claude plans", claude - 0.4);
-        s.out(".notion", { at: claude - 0.4, to: "shrink" });
-        s.in(".claude", { at: claude, from: "right", dur: 0.6 }).sfx("whoosh", claude);
-        const typed = s.type(".cl-text", "Find room for 8 h of pitch deck this week.", { at: ask + 0.2, cps: 20 });
-        s.cursor(".cl-send", { at: typed - 0.3, dur: 0.7, then: () => s.$(".claude").classList.add("sent") });
-        s.text(".cl-text", "", typed + 0.4);
-        s.sfx("pop", typed + 0.4);
-        s.cursorHide(typed + 1);
+        chip(6, "Claude plans", claude - 0.2);
+        s.out(".notion", { at: claude - 0.3, to: "shrink", dur: 0.3 });
+        s.in(".claude", { at: claude - 0.05, from: "right", dur: 0.5 }).sfx("whoosh", claude - 0.05);
+        // The request is typed while it is spoken and sent before the line ends.
+        const typed = s.type(".cl-text", "Find room for 8 h of pitch deck this week.", { at: ask - 0.1, cps: 21 });
+        const sent = typed + 0.2;
+        s.cursor(".cl-send", { at: sent - 0.45, dur: 0.45, then: () => s.$(".claude").classList.add("sent") });
+        s.text(".cl-text", "", sent);
+        s.sfx("pop", sent);
+        s.cursorHide(sent + 0.4);
         const tool = (name, from, to) => {
           s.cls(`.cl-tool[data-tool="${name}"]`, "run", from).sfx("soft", from);
           s.cls(`.cl-tool[data-tool="${name}"]`, "ok", to);
         };
-        tool("get", books + 0.2, books + 1.1);
-        tool("add", books + 1.5, books + 2.7);
-        s.at(books + 2.7, () => apply(3)).sfx("done", books + 2.7);
-        s.in(".item.late", { at: books + 2.7, from: "pop", dur: 0.5, stagger: 0.15 });
-        bump([1, 3], books + 2.7);
-        s.ring(load(1), { at: live + 0.2, dur: 2.2, pad: 2, radius: 12 });
-        s.ring(load(3), { at: live + 0.2, dur: 2.2, pad: 2, radius: 12 });
-        s.cls(".cl-reply", "on", live + 0.5);
+        // "It reads the week," then "and books the hours": the booking lands as the
+        // next line starts, so the board updates while that is being said.
+        const booked = live + 0.1;
+        tool("get", books + 0.1, books + spoken(9) * 0.35);
+        tool("add", books + spoken(9) * 0.41, booked);
+        s.at(booked, () => apply(3)).sfx("done", booked);
+        s.in(".item.late", { at: booked, from: "pop", dur: 0.45, stagger: 0.15 });
+        bump([1, 3], booked);
+        s.cls(".cl-reply", "on", booked + 0.1);
+        s.ring(load(1), { at: booked + 0.65, dur: calm - booked - 1.3, pad: 2, radius: 12 });
+        s.ring(load(3), { at: booked + 0.65, dur: calm - booked - 1.3, pad: 2, radius: 12 });
 
         // The last look: the whole week, nothing above the line.
-        s.out(".claude", { at: calm - 0.5, to: "shrink" });
-        s.camera(".board", { at: calm - 0.3, dur: 1.2, scale: 1.3, ax: 0.5, ay: 0.5 });
-        s.ring(".loadspan", { at: calm + 1.1, dur: 2.6, pad: 0, radius: 14 });
+        s.out(".claude", { at: calm - 0.45, to: "shrink", dur: 0.3 });
+        s.camera(".board", { at: calm - 0.25, dur: 0.75, scale: 1.3, ax: 0.5, ay: 0.5 });
+        s.ring(".loadspan", { at: calm + 0.55, dur: 2.6, pad: 0, radius: 14 });
       },
     },
     {
       id: "recap",
-      dur: 8,
+      dur: 0,
+      tail: 1,
       say: ["See the load. Move the work. Let Claude help.", "A week I can actually do."],
       build(s) {
         s.root.innerHTML = `
@@ -399,17 +417,20 @@ export default {
             <h2 class="headline">A week I can<br><em>actually do.</em></h2>
           </div>`;
         const points = s.$$(".point");
-        [0.1, 1.1, 2.05].forEach((offset, index) => {
-          s.in(points[index], { at: s.cue(0) + offset, from: "pop", dur: 0.5 }).sfx("soft", s.cue(0) + offset);
-          s.cls(points[index], "on", s.cue(0) + offset + 0.2);
+        // One point per spoken phrase.
+        const spoken = s.cueEnd(0) - s.cue(0);
+        [0.02, 0.35, 0.7].forEach((share, index) => {
+          const at = s.cue(0) + spoken * share;
+          s.in(points[index], { at, from: "pop", dur: 0.4 }).sfx("soft", at);
+          s.cls(points[index], "on", at + 0.15);
         });
-        s.in(splitWords(s.$(".headline")), { at: s.cue(1) - 0.15, stagger: 0.09, dur: 0.7 }).sfx("done", s.cue(1));
+        s.in(splitWords(s.$(".headline")), { at: s.cue(1) - 0.1, stagger: 0.07, dur: 0.55 }).sfx("done", s.cue(1));
       },
     },
     {
       id: "end",
-      dur: "fill",
-      min: 6,
+      dur: 0,
+      tail: 2.6,
       say: ["Capacity is live. It's my own planner, so it needs a password."],
       build(s) {
         s.root.innerHTML = `
@@ -419,10 +440,10 @@ export default {
             <p class="end-url"><i></i>capacity.daviddemos.com</p>
             <p class="end-note">Password required</p>
           </div>`;
-        s.in(".kicker", { at: 0.2, from: "fade" });
-        s.in(".headline", { at: 0.3, from: "zoom", dur: 0.9 });
-        s.in(".end-url", { at: 1, from: "pop" }).sfx("pop", 1);
-        s.in(".end-note", { at: 1.5, from: "fade" });
+        s.in(".kicker", { at: 0.1, from: "fade", dur: 0.4 });
+        s.in(".headline", { at: 0.15, from: "zoom", dur: 0.7 });
+        s.in(".end-url", { at: 0.7, from: "pop", dur: 0.45 }).sfx("pop", 0.7);
+        s.in(".end-note", { at: 1.1, from: "fade", dur: 0.4 });
       },
     },
   ],

@@ -1,6 +1,6 @@
 # Demo explainers
 
-Seven 90-second explainer videos, one per demo in `demos.html`: motion graphics around a
+Seven explainer videos of about 65 to 80 seconds, one per demo in `demos.html`: motion graphics around a
 recreation of each demo's interface, with narration, a synthesised score and sound effects.
 
 | Film | id | Demo |
@@ -17,7 +17,7 @@ recreation of each demo's interface, with narration, a synthesised score and sou
 
 - `films/<id>.js` and `films/<id>.css` describe a film: scenes, narration lines and what happens when. `AUTHORING.md` is the guide.
 - `kit.js` is a timeline that makes the page a pure function of time; `index.html?film=<id>&t=<seconds>` shows any moment, `&play` runs it silently in real time.
-- `scripts/voice.mjs` turns each narration line into a clip in `audio/<id>/`. Scene lengths follow the clips, and the end card absorbs the rest so every film is exactly 90 s.
+- `scripts/voice.mjs` turns each narration line into a clip in `audio/<id>/`. Scene lengths follow the clips, so each film is as long as its narration plus short tails. (A scene with `dur: "fill"` would pad a film to exactly 90 s; no film uses one now, because David asked for the animation to keep the pace of the voice.)
 - `scripts/render.mjs` steps a headless browser through 2,700 frames, pipes them to ffmpeg, has the page mix narration, score (`score.js`) and effects offline, and writes `out/<id>.mp4` plus a poster.
 - `watch.html` plays the seven finished files.
 
@@ -39,7 +39,7 @@ asks for uncompressed 48 kHz audio. `direction.js` holds each line again with au
     npm run voice:videos -- stay --only app-4,recap-2   a new take of single lines
     node videos/scripts/verify-voice.mjs                listen back with speech-to-text (key needs that permission)
 
-After changing the voice, run `--check` for every film: if one runs past 90 s, shorten a pause or a line.
+After changing the voice, run `--check` and a contact sheet for every film: actions hang off the spoken lines, so they move with the clips, but check that nothing is cut off mid-move.
 
 Tools the scripts expect: ffmpeg and playwright-core under `~/tools/ffmpeg/node_modules`, and a
 headless Chromium in `~/.cache/ms-playwright` (override with `EXPLAINER_TOOLS`, `FFMPEG`, `CHROMIUM`).

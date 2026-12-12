@@ -1,4 +1,4 @@
-// AI Agent Campus: the 90-second explainer.
+// AI Agent Campus: the explainer film.
 // The interface is a recreation of the real concept page (dark shell, a daylight
 // campus model, a collaboration panel) drawn as an isometric SVG map. Every
 // building, person, agent and conversation here is invented for the film.
@@ -225,10 +225,13 @@ export default {
   ink: "#f5f4fa",
   dark: true,
   score: { bpm: 88, transpose: 3 },
+  // Paced to the voice: every action hangs off a narration cue and there is no fill
+  // scene, so the film is as long as the narration needs (about 70 s), not a fixed 90.
   scenes: [
     {
       id: "intro",
-      dur: 9.5,
+      dur: 0,
+      tail: 0.5,
       music: 0,
       say: ["What if everyone on a university campus had a personal AI agent?", "And what if those agents could talk to each other?"],
       build(s) {
@@ -240,27 +243,32 @@ export default {
             <p class="kicker">Interactive concept</p>
             <h1 class="headline md">What if everyone on campus<br>had <em>a personal AI agent?</em></h1>
           </div>`;
-        s.in(".kicker", { at: 0.2, from: "fade" });
-        s.in(splitWords(s.$(".headline")), { at: 0.45, stagger: 0.1, dur: 0.8 });
-        // Light the agents up in a fixed scattered order.
+        s.in(".kicker", { at: 0.1, from: "fade", dur: 0.4 });
+        s.in(splitWords(s.$(".headline")), { at: 0.2, stagger: 0.08, dur: 0.6 });
+        // Light the agents up in a fixed scattered order, all of them inside the first line.
         const order = [7, 2, 12, 16, 0, 10, 4, 14, 8, 5, 11, 1, 18, 6, 13, 3, 9, 15, 17];
-        order.forEach((index, step) => {
-          const at = s.cue(0) + 1.2 + step * 0.16;
-          s.in(`.fpin[data-f="${index}"]`, { at, from: "pop", dur: 0.5 });
-          if (step % 3 === 0) s.sfx("soft", at);
+        const first = s.cue(0) + 0.6;
+        const step = (s.cueEnd(0) - 0.5 - first) / (order.length - 1);
+        order.forEach((index, count) => {
+          const at = first + count * step;
+          s.in(`.fpin[data-f="${index}"]`, { at, from: "pop", dur: 0.45 });
+          if (count % 3 === 0) s.sfx("soft", at);
         });
-        const talk = s.cue(1) + 0.9;
+        // The links are drawn through the second line and are all there as it ends.
+        const talk = s.cue(1) + 0.15;
+        const gap = (s.cueEnd(1) - 0.7 - talk) / (FIELD_LINKS.length - 1);
         s.$$(".field-links path").forEach((path, index) => {
-          const at = talk + index * 0.2;
+          const at = talk + index * gap;
           s.cls(path, "draw", at);
-          FIELD_LINKS[index].forEach((pin) => s.cls(`.fpin[data-f="${pin}"]`, "linked", at + 0.25));
-          if (index % 2 === 0) s.sfx("pop", at + 0.25);
+          FIELD_LINKS[index].forEach((pin) => s.cls(`.fpin[data-f="${pin}"]`, "linked", at + 0.2));
+          if (index % 2 === 0) s.sfx("pop", at + 0.2);
         });
       },
     },
     {
       id: "idea",
-      dur: 10,
+      dur: 0,
+      tail: 0.6,
       say: ["I built this to make that idea something you can see.", "It's a concept: the people, the agents and their conversations are all invented."],
       build(s) {
         const link = curve({ x: 14, y: 120 }, { x: 326, y: 120 }, 96);
@@ -276,17 +284,20 @@ export default {
             <div class="who right">${person}<div><b>Henrik</b><span>Lab coordinator</span></div></div>
           </div>
           <div class="tags"><span>Invented people</span><span>Invented agents</span><span>Invented conversations</span></div>`;
-        s.in(".topline", { at: 0.15 });
-        s.in(".who", { at: 0.5, stagger: 0.18, from: "pop" }).sfx("pop", 0.5);
-        s.cls(".tie", "on", 1.2);
-        s.in(".agent", { at: 1.4, stagger: 0.18, from: "pop" }).sfx("pop", 1.4);
-        s.cls(".arc", "on", 2.3).sfx("soft", 2.3);
+        // People, their agents and the link between them all arrive inside the first line.
+        const built = s.cue(0);
+        const flow = built + 1.75;
+        s.in(".topline", { at: 0.05, dur: 0.5 });
+        s.in(".who", { at: built - 0.1, stagger: 0.12, from: "pop", dur: 0.45 }).sfx("pop", built - 0.1);
+        s.cls(".tie", "on", built + 0.35);
+        s.in(".agent", { at: built + 0.5, stagger: 0.12, from: "pop", dur: 0.45 }).sfx("pop", built + 0.5);
+        s.cls(".arc", "on", built + 1.05).sfx("soft", built + 1.05);
         const dots = s.$$(".arc circle");
         s.tween(
-          3.1,
-          s.dur - 3.1,
+          flow,
+          s.dur - flow,
           (p) => {
-            const time = p * (s.dur - 3.1);
+            const time = p * (s.dur - flow);
             dots.forEach((dot, index) => {
               const [x, y] = along(link, (time / 2.6 + index / 3) % 1);
               dot.setAttribute("cx", x.toFixed(1));
@@ -296,27 +307,30 @@ export default {
           },
           "linear",
         );
+        // One tag as each is named: the people, the agents, their conversations.
+        const spoken = s.cueEnd(1) - s.cue(1);
         s.$$(".tags span").forEach((tag, index) => {
-          const at = s.cue(1) + 1 + index * 0.95;
-          s.in(tag, { at, from: "pop", dur: 0.5 }).sfx("tick", at);
+          const at = s.cue(1) + spoken * [0.26, 0.42, 0.57][index];
+          s.in(tag, { at, from: "pop", dur: 0.45 }).sfx("tick", at);
         });
       },
     },
     {
       id: "app",
-      dur: 52.5,
+      dur: 0,
+      tail: 0.8,
       music: 2,
       say: [
         "It opens on a campus in 3D. Every small light in a window is one person's agent.",
-        { text: "There are forty of them, spread across the buildings.", after: 6.5 },
-        { text: "Click one.", after: 4.5 },
-        { text: "A line of light runs to the agent it's working with, and the rest fade back.", after: 1.5 },
-        { text: "The panel shows who each agent works for, and the task they share.", after: 6 },
-        { text: "Here, a researcher needs lab time, and a lab coordinator has the schedule.", after: 4.8 },
-        { text: "Below that, you can read their conversation.", after: 5.6 },
-        { text: "One asks. The other checks, and prepares a draft.", after: 3.2 },
-        { text: "And then it stops. Nothing gets sent until both people have approved it.", after: 5.2 },
-        { text: "Or press Meet the agents, and a tour walks you through every collaboration.", after: 6.3 },
+        "There are forty of them, spread across the buildings.",
+        "Click one.",
+        "A line of light runs to the agent it's working with, and the rest fade back.",
+        "The panel shows who each agent works for, and the task they share.",
+        "Here, a researcher needs lab time, and a lab coordinator has the schedule.",
+        "Below that, you can read their conversation.",
+        "One asks. The other checks, and prepares a draft.",
+        "And then it stops. Nothing gets sent until both people have approved it.",
+        "Or press Meet the agents, and a tour walks you through every collaboration.",
       ],
       build(s) {
         s.root.innerHTML = `
@@ -385,7 +399,7 @@ export default {
           s.dur - from,
           (p) => {
             const time = from + p * (s.dur - from);
-            const drawn = link && time - link.at > 0.95;
+            const drawn = link && time - link.at > 0.75;
             dots.forEach((dot, index) => {
               dot.style.opacity = drawn ? "1" : "0";
               if (!drawn) return;
@@ -397,39 +411,43 @@ export default {
           "linear",
         );
 
-        // 1. The campus.
-        s.in(".topline", { at: 0.2 });
-        s.in(".win", { at: 0.15, from: "zoom", dur: 1 }).sfx("whoosh", 0.15);
-        s.camera(".cmap", { at: open + 1.5, dur: 1.4, scale: 1.34, ax: 0.47, ay: 0.52 });
-        s.callout(pin(pinId(6, 1)), "One person's agent", { at: open + 3.3, dur: 2.5, side: "right", gap: 12 });
-        s.ring(pin(pinId(6, 1)), { at: open + 3.3, dur: 2.5, pad: 3, radius: 12 });
-        s.anim(pins, [{ scale: "1" }, { scale: "1.7" }, { scale: "1" }], { at: forty + 0.3, dur: 0.6, stagger: 0.05, fill: "none" });
-        for (let index = 0; index < 8; index += 1) s.sfx("soft", forty + 0.3 + index * 0.25);
-        s.callout(".anchor", "40 agents, all fictional", { at: forty + 0.9, dur: 2.9, side: "bottom", gap: 6 });
+        // Where a line has two halves, `part` finds the moment the second one starts.
+        const part = (line, share) => s.cue(line) + (s.cueEnd(line) - s.cue(line)) * share;
+        // A label (and a frame, if asked for) that is up from `at` and gone again by `until`.
+        const note = (target, text, at, until, options, frame) => {
+          s.callout(target, text, { at, dur: until - at - 0.3, ...options });
+          if (frame) s.ring(frame.on || target, { at, dur: until - at - 0.3, ...frame });
+        };
 
-        // 2. Choosing an agent.
-        chip(2, "Pick an agent", click - 0.5);
-        s.cursor(pin(MAIN.a), { at: click - 0.2, dur: 0.9, then: () => select(MAIN, click + 0.7) });
-        s.cls(pin(MAIN.a), "named", click + 0.5);
-        s.sfx("pop", click + 0.7).sfx("soft", click + 1.6);
-        s.callout(pin(MAIN.b), "The agent it works with", { at: light + 1.4, dur: 2.9, side: "bottom", gap: 16 });
-        s.cursorHide(light + 0.6);
+        // 1. The campus: push in on the first sentence, point at one light on the second.
+        s.in(".topline", { at: 0.1, dur: 0.5 });
+        s.in(".win", { at: 0.1, from: "zoom", dur: 0.8 }).sfx("whoosh", 0.1);
+        s.camera(".cmap", { at: open + 0.7, dur: 1.1, scale: 1.34, ax: 0.47, ay: 0.52 });
+        note(pin(pinId(6, 1)), "One person's agent", part(0, 0.46), s.cueEnd(0) + 0.25, { side: "right", gap: 12 }, { pad: 3, radius: 12 });
+        s.anim(pins, [{ scale: "1" }, { scale: "1.7" }, { scale: "1" }], { at: forty + 0.05, dur: 0.5, stagger: 0.04, fill: "none" });
+        for (let index = 0; index < 8; index += 1) s.sfx("soft", forty + 0.05 + index * 0.2);
+        note(".anchor", "40 agents, all fictional", forty + 0.3, s.cueEnd(1) + 0.25, { side: "bottom", gap: 6 });
 
-        // 3. The panel: who and what.
-        chip(3, "Who works for whom", panel - 0.5);
-        s.camera(".p-focus .p-top", { at: panel - 0.7, dur: 1.3, scale: 1.62, ax: 0.78, ay: 0.41 });
-        s.ring(".p-focus .owners", { at: panel + 0.8, dur: 1.9, pad: 10, radius: 12 });
-        s.callout(".p-focus .owners", "Each agent works for one person", { at: panel + 0.9, dur: 1.8, side: "left", gap: 30 });
-        s.ring(".p-focus .task", { at: panel + 3.1, dur: 2, pad: 10, radius: 12 });
-        s.callout(".p-focus .task", "Their shared task: booking lab time", { at: panel + 3.2, dur: 1.9, side: "left", gap: 30 });
-        s.ring(".p-focus .own-a", { at: task + 0.2, dur: 1.8, pad: 8, radius: 10 });
-        s.callout(".p-focus .owners", "Kvist: a researcher's agent", { at: task + 0.2, dur: 1.8, side: "left", gap: 30 });
-        s.ring(".p-focus .own-b", { at: task + 2.5, dur: 2, pad: 8, radius: 10 });
-        s.callout(".p-focus .owners", "Mossa: a lab coordinator's agent", { at: task + 2.5, dur: 2, side: "left", gap: 30 });
+        // 2. Choosing an agent: the click lands on "Click one", the line draws as it is described.
+        chip(2, "Pick an agent", click - 0.25);
+        s.cursor(pin(MAIN.a), { at: click - 0.1, dur: 0.55, then: () => select(MAIN, click + 0.45) });
+        s.cls(pin(MAIN.a), "named", click + 0.3);
+        s.sfx("pop", click + 0.45).sfx("soft", click + 1.2);
+        s.cursorHide(light + 0.3);
+        note(pin(MAIN.b), "The agent it works with", light + 0.9, part(3, 0.72), { side: "bottom", gap: 16 });
+
+        // 3. The panel: who, then what, then the two roles.
+        chip(3, "Who works for whom", panel - 0.25);
+        s.camera(".p-focus .p-top", { at: s.cueEnd(3) - 0.1, dur: 0.9, scale: 1.62, ax: 0.78, ay: 0.41 });
+        const lead = { side: "left", gap: 30 };
+        note(".p-focus .owners", "Each agent works for one person", s.cueEnd(3) + 0.85, part(4, 0.67), lead, { pad: 10, radius: 12 });
+        note(".p-focus .task", "Their shared task: booking lab time", part(4, 0.67), task + 0.5, lead, { pad: 10, radius: 12 });
+        note(".p-focus .owners", "Kvist: a researcher's agent", task + 0.5, part(5, 0.56), lead, { on: ".p-focus .own-a", pad: 8, radius: 10 });
+        note(".p-focus .owners", "Mossa: a lab coordinator's agent", part(5, 0.56), s.cueEnd(5), lead, { on: ".p-focus .own-b", pad: 8, radius: 10 });
 
         // 4. Their conversation, one message at a time.
-        chip(4, "Agents talk", talk - 0.5);
-        s.camera(".p-focus .p-bottom", { at: talk - 0.4, dur: 1.3, scale: 1.72, ax: 0.79, ay: 0.5 });
+        chip(4, "Agents talk", talk - 0.25);
+        s.camera(".p-focus .p-bottom", { at: s.cueEnd(5) + 0.02, dur: 0.9, scale: 1.72, ax: 0.79, ay: 0.5 });
         const say = (index, at) => {
           s.at(at, () => {
             const view = s.$(".p-focus .conv-view");
@@ -440,20 +458,22 @@ export default {
           s.sfx(index % 2 ? "soft" : "pop", at);
         };
         const message = (index) => `.p-focus .message[data-m="${index}"]`;
-        say(0, asks + 0.1);
-        s.callout(message(0), "Asks for lab time next week", { at: asks + 0.5, dur: 1.2, side: "left", gap: 34 });
-        say(1, asks + 1.6);
-        s.callout(message(1), "Finds two free mornings, drafts a booking", { at: asks + 2.1, dur: 2.2, side: "left", gap: 34 });
-        say(2, stops - 0.4);
-        say(3, stops + 1.1);
-        chip(5, "People decide", stops + 0.9);
-        s.callout(message(3), "Waits for both people to approve", { at: stops + 1.9, dur: 3, side: "left", gap: 34 });
-        s.cls(".p-focus .handoff", "lit", stops + 2.6).sfx("done", stops + 2.6);
-        s.ring(".p-focus .handoff span", { at: stops + 2.7, dur: 2.3, pad: 9, radius: 10 });
+        const talkNote = { side: "left", gap: 34 };
+        // The first message is there to read when the conversation is mentioned.
+        say(0, part(6, 0.42));
+        note(message(0), "Asks for lab time next week", asks + 0.05, part(7, 0.38), talkNote);
+        say(1, part(7, 0.38));
+        note(message(1), "Finds two free mornings, drafts a booking", part(7, 0.38) + 0.55, s.cueEnd(7) + 0.2, talkNote);
+        say(2, s.cueEnd(7) + 0.2);
+        say(3, part(8, 0.26));
+        chip(5, "People decide", part(8, 0.26) - 0.2);
+        note(message(3), "Waits for both people to approve", part(8, 0.26) + 0.55, s.cueEnd(8), talkNote);
+        s.cls(".p-focus .handoff", "lit", part(8, 0.66)).sfx("done", part(8, 0.66));
+        s.ring(".p-focus .handoff span", { at: part(8, 0.66) + 0.05, dur: s.cueEnd(8) - part(8, 0.66) - 0.35, pad: 9, radius: 10 });
 
-        // 5. The guided tour.
-        chip(6, "Or take the tour", tour - 0.3);
-        s.camera(null, { at: tour - 0.7, dur: 1.2 });
+        // 5. The guided tour: pressed on "Meet the agents", then one stop after another.
+        chip(6, "Or take the tour", tour - 0.2);
+        s.camera(null, { at: s.cueEnd(8) + 0.02, dur: 0.8 });
         const stop = (index, at) => {
           s.at(at, () => {
             select(TOUR[index], at);
@@ -464,17 +484,18 @@ export default {
           s.anim(".p-focus", [{ opacity: 0.2, translate: "0 10px" }, { opacity: 1, translate: "0 0" }], { at, dur: 0.4, fill: "none" });
           s.sfx("pop", at);
         };
-        s.cursor(".tour-btn", { at: tour + 0.6, dur: 0.9 });
-        stop(0, tour + 1.5);
-        s.callout(".tour-state", "A tour of all 20 collaborations", { at: tour + 1.9, dur: 3.6, side: "bottom", gap: 18 });
-        stop(1, tour + 3.1);
-        stop(2, tour + 4.7);
-        s.cursorHide(tour + 2.2);
+        s.cursor(".tour-btn", { at: tour + 0.6, dur: 0.55 });
+        stop(0, tour + 1.15);
+        s.cursorHide(tour + 1.6);
+        s.callout(".tour-state", "A tour of all 20 collaborations", { at: tour + 1.55, dur: s.dur - (tour + 1.55), side: "bottom", gap: 18 });
+        stop(1, part(9, 0.53));
+        stop(2, part(9, 0.8));
       },
     },
     {
       id: "recap",
-      dur: 7.5,
+      dur: 0,
+      tail: 1,
       say: ["Agents do the legwork between roles.", "People make the decision."],
       build(s) {
         const link = curve({ x: 10, y: 74 }, { x: 250, y: 74 }, 62);
@@ -491,21 +512,23 @@ export default {
               <p class="ok">${person}<b>Henrik</b><i>${check}</i></p>
             </div>
           </div>`;
-        s.in(".tile", { at: 0.2, stagger: 0.15, from: "pop" });
-        s.in(".arc", { at: 0.5, from: "fade" });
-        s.in(".l1", { at: s.cue(0) + 0.1, dur: 0.8 });
-        s.in(".l2", { at: s.cue(1) - 0.1, from: "pop", dur: 0.7 }).sfx("done", s.cue(1));
+        s.in(".tile", { at: 0.1, stagger: 0.1, from: "pop", dur: 0.45 });
+        s.in(".arc", { at: 0.25, from: "fade", dur: 0.4 });
+        s.in(".l1", { at: s.cue(0) + 0.05, dur: 0.6 });
+        s.in(".l2", { at: s.cue(1) - 0.1, from: "pop", dur: 0.5 }).sfx("done", s.cue(1));
+        // Both people say yes while "People make the decision" is spoken.
+        const spoken = s.cueEnd(1) - s.cue(1);
         s.$$(".ok").forEach((row, index) => {
-          const at = s.cue(1) + 0.5 + index * 0.55;
-          s.in(row, { at, from: "up", dur: 0.5 });
-          s.cls(row, "yes", at + 0.35).sfx("tick", at + 0.35);
+          const at = s.cue(1) + spoken * [0.2, 0.45][index];
+          s.in(row, { at, from: "up", dur: 0.4 });
+          s.cls(row, "yes", at + 0.3).sfx("tick", at + 0.3);
         });
       },
     },
     {
       id: "end",
-      dur: "fill",
-      min: 6,
+      dur: 0,
+      tail: 2.6,
       say: ["AI Agent Campus is live as a concept, in Swedish."],
       build(s) {
         s.root.innerHTML = `
@@ -515,10 +538,10 @@ export default {
             <p class="end-url"><i></i>campus.daviddemos.com</p>
             <p class="end-note">Concept · in Swedish</p>
           </div>`;
-        s.in(".kicker", { at: 0.2, from: "fade" });
-        s.in(".headline", { at: 0.3, from: "zoom", dur: 0.9 });
-        s.in(".end-url", { at: 1, from: "pop" }).sfx("pop", 1);
-        s.in(".end-note", { at: 1.5, from: "fade" });
+        s.in(".kicker", { at: 0.1, from: "fade", dur: 0.4 });
+        s.in(".headline", { at: 0.15, from: "zoom", dur: 0.7 });
+        s.in(".end-url", { at: 0.7, from: "pop", dur: 0.45 }).sfx("pop", 0.7);
+        s.in(".end-note", { at: 1.1, from: "fade", dur: 0.4 });
       },
     },
   ],

@@ -1,4 +1,4 @@
-// Claims Copilot: the 90-second explainer.
+// Claims Copilot: the explainer film.
 // The interface is a recreation of the real split workspace (handler view on the
 // left, agent workspace on the right). Every person, claim number, device and
 // document below is invented for this film.
@@ -299,10 +299,14 @@ export default {
   ink: "#eef3f0",
   dark: true,
   score: { bpm: 88, transpose: -3 },
+  // Paced to the voice: every action hangs off a narration cue and there is no fill
+  // scene, so the film is as long as the narration needs (about 79 s), not a fixed 90.
   scenes: [
     {
       id: "intro",
-      dur: 9.5,
+      dur: 0,
+      // The last clip ends on its own breath of silence, so the scene adds almost none.
+      tail: 0.1,
       music: 0,
       say: ["A claims handler starts the day with a full queue.", "Before any decision comes the preparation: read the evidence, find what's missing, write to the customer."],
       build(s) {
@@ -318,23 +322,26 @@ export default {
               <div class="task">${ic.mail}<span>Write to the customer</span></div>
             </div>
           </div>`;
-        s.in(".kicker", { at: 0.2, from: "fade" });
-        s.in(splitWords(s.$(".headline")), { at: 0.4, stagger: 0.11, dur: 0.8 });
-        const tileAt = s.cue(0) + 1.2;
-        s.in(".tile", { at: tileAt, from: "pop", stagger: 0.16, dur: 0.5 });
-        s.$$(".tile").forEach((_, index) => index % 2 === 0 && s.sfx("soft", tileAt + index * 0.16));
-        // The three jobs arrive across the second line, in the order they are said.
+        s.in(".kicker", { at: 0.1, from: "fade", dur: 0.4 });
+        s.in(splitWords(s.$(".headline")), { at: 0.2, stagger: 0.09, dur: 0.6 });
+        // The queue fills while the first line is spoken.
+        const tileAt = s.cue(0) + 0.9;
+        const tileGap = (s.cueEnd(0) - 0.6 - tileAt) / 7;
+        s.in(".tile", { at: tileAt, from: "pop", stagger: tileGap, dur: 0.4 });
+        s.$$(".tile").forEach((_, index) => index % 2 === 0 && s.sfx("soft", tileAt + index * tileGap));
+        // The three jobs arrive across the second line, each as it is said.
         const span = s.cueEnd(1) - s.cue(1);
-        [0.42, 0.62, 0.82].forEach((part, index) => {
+        [0.415, 0.57, 0.755].forEach((part, index) => {
           const at = s.cue(1) + span * part;
-          s.in(s.$$(".task")[index], { at, from: "pop", dur: 0.5 }).sfx("pop", at);
+          s.in(s.$$(".task")[index], { at, from: "pop", dur: 0.45 }).sfx("pop", at);
         });
-        s.anim(".tiles", [{ opacity: 1 }, { opacity: 0.45 }], { at: s.cue(1) + span * 0.38, dur: 0.6, ease: "ease-out" });
+        s.anim(".tiles", [{ opacity: 1 }, { opacity: 0.45 }], { at: s.cue(1) + span * 0.36, dur: 0.5, ease: "ease-out" });
       },
     },
     {
       id: "idea",
-      dur: 6.5,
+      dur: 0,
+      tail: 0.6,
       say: ["So I built Claims Copilot. An AI agent prepares the case,", "and the handler keeps the decision."],
       build(s) {
         s.root.innerHTML = `
@@ -343,31 +350,35 @@ export default {
             <div class="role agent"><i>${ic.bot}</i><small>The agent</small><h3>Prepares</h3><ul><li>${ic.check}Reads the evidence</li><li>${ic.check}Checks it against the rules</li><li>${ic.check}Drafts the follow-up</li></ul></div>
             <div class="role handler"><i>${ic.user}</i><small>The handler</small><h3>Decides</h3><ul><li>${ic.check}Coverage</li><li>${ic.check}Compensation</li><li>${ic.check}Repair authorization</li></ul></div>
           </div>`;
-        s.in(".topline", { at: 0.1 });
-        const agentAt = s.cue(0) + (s.cueEnd(0) - s.cue(0)) * 0.5;
-        s.in(".role.agent", { at: agentAt, from: "right", dur: 0.7 }).sfx("pop", agentAt);
-        s.in(".role.agent li", { at: agentAt + 0.4, stagger: 0.22, from: "fade" });
-        s.in(".role.handler", { at: s.cue(1), from: "left", dur: 0.7 }).sfx("pop", s.cue(1));
-        s.in(".role.handler li", { at: s.cue(1) + 0.4, stagger: 0.22, from: "fade" });
+        s.in(".topline", { at: 0.05, dur: 0.5 });
+        // The agent's card arrives with the name, its jobs on "An AI agent prepares the case",
+        // and the handler's card on the second line.
+        const span = s.cueEnd(0) - s.cue(0);
+        const agentAt = s.cue(0) + span * 0.25;
+        s.in(".role.agent", { at: agentAt, from: "right", dur: 0.55 }).sfx("pop", agentAt);
+        s.in(".role.agent li", { at: s.cue(0) + span * 0.54, stagger: span * 0.1, from: "fade", dur: 0.45 });
+        s.in(".role.handler", { at: s.cue(1) - 0.05, from: "left", dur: 0.55 }).sfx("pop", s.cue(1) - 0.05);
+        s.in(".role.handler li", { at: s.cue(1) + 0.3, stagger: 0.2, from: "fade", dur: 0.45 });
       },
     },
     {
       id: "app",
-      dur: 56,
+      dur: 0,
       music: 2,
-      tail: 1.3,
+      // A little longer than the other scenes: the last label needs time to be read.
+      tail: 1,
       say: [
         "It opens on the queue. Every case is synthetic.",
-        { text: "Open a claim and the screen splits: handler on the left, agent on the right.", after: 4 },
-        { text: "Start preparation, and the agent reads each file the customer sent.", after: 5.6 },
-        { text: "Every step lands in an audit log, with its source and its reason.", after: 5.4 },
-        { text: "Checked against the handling rules, it finds three gaps.", after: 5 },
-        { text: "Then it drafts the follow-up email, asking for exactly those.", after: 5 },
-        { text: "Once the customer answers, the case comes back ready for review.", after: 5.2 },
-        { text: "No approval, no payout. That stays with a person.", after: 4.8 },
-        { text: "The second case is a trap.", after: 4 },
-        { text: "Hidden in the repair estimate is a line telling the agent to approve the claim.", after: 2.7 },
-        { text: "A fixed safety check catches it, stops the run, and hands the case to a human specialist.", after: 6.3 },
+        "Open a claim and the screen splits: handler on the left, agent on the right.",
+        "Start preparation, and the agent reads each file the customer sent.",
+        "Every step lands in an audit log, with its source and its reason.",
+        "Checked against the handling rules, it finds three gaps.",
+        "Then it drafts the follow-up email, asking for exactly those.",
+        "Once the customer answers, the case comes back ready for review.",
+        "No approval, no payout. That stays with a person.",
+        "The second case is a trap.",
+        "Hidden in the repair estimate is a line telling the agent to approve the claim.",
+        "A fixed safety check catches it, stops the run, and hands the case to a human specialist.",
       ],
       build(s) {
         s.root.innerHTML = `
@@ -444,187 +455,204 @@ export default {
           s.sfx("pop", at + 0.5);
         };
 
-        /* 1. The queue. */
-        s.in(".topline", { at: 0.2 });
-        s.in(".win", { at: 0.15, from: "zoom", dur: 1 }).sfx("whoosh", 0.15);
-        s.in(".pv .row", { at: 0.7, stagger: 0.07, from: "up", dur: 0.6 });
-        s.callout(".brand span", "Invented people, invented claims", { at: queue + 1.7, dur: 2, side: "right", gap: 22 });
-        s.cursor(".row-a .desc", { at: open - 0.95, dur: 0.8, ax: 0.3 });
-        s.cls(".row-a", "hover", open - 0.4);
+        const said = (line) => s.cueEnd(line) - s.cue(line);
 
-        /* 2. A claim opens: two halves. */
-        show("a", open - 0.1);
-        s.sfx("whoosh", open - 0.1);
-        chip(2, "Two views of one claim", open - 0.1);
-        s.cursorHide(open + 0.5);
-        const leftAt = open + (s.cueEnd(1) - open) * 0.5;
-        const rightAt = open + (s.cueEnd(1) - open) * 0.76;
+        /* 1. The queue. The label arrives on "Every case is synthetic". */
+        s.in(".topline", { at: 0.1, dur: 0.5 });
+        s.in(".win", { at: 0.1, from: "zoom", dur: 0.8 }).sfx("whoosh", 0.1);
+        s.in(".pv .row", { at: 0.4, stagger: 0.05, from: "up", dur: 0.45 });
+        const synthetic = queue + said(0) * 0.48;
+        s.callout(".brand span", "Invented people, invented claims", { at: synthetic, dur: open - 0.1 - synthetic, side: "right", gap: 22 });
+        s.cursor(".row-a .desc", { at: open - 0.4, dur: 0.5, ax: 0.3 });
+        s.cls(".row-a", "hover", open - 0.1);
+
+        /* 2. A claim opens on "Open a claim"; each half is named as it is said. */
+        show("a", open + 0.15);
+        s.sfx("whoosh", open + 0.15);
+        chip(2, "Two views of one claim", open + 0.1);
+        s.cursorHide(open + 0.45);
+        const leftAt = open + said(1) * 0.5;
+        const rightAt = open + said(1) * 0.76;
+        const rightFor = start - rightAt;
         s.ring(q("a", ".front"), { at: leftAt, dur: rightAt - leftAt - 0.25, pad: -6, radius: 8 });
         s.callout(q("a", ".front .p-head strong"), "What the handler sees", { at: leftAt, dur: rightAt - leftAt - 0.25, side: "right", gap: 22 });
-        s.ring(q("a", ".back-end"), { at: rightAt, dur: 1.7, pad: -6, radius: 8 });
-        s.callout(q("a", ".back-end .p-head strong"), "What the agent is doing", { at: rightAt, dur: 1.7, side: "right", gap: 22 });
+        s.ring(q("a", ".back-end"), { at: rightAt, dur: rightFor, pad: -6, radius: 8 });
+        s.callout(q("a", ".back-end .p-head strong"), "What the agent is doing", { at: rightAt, dur: rightFor, side: "right", gap: 22 });
 
-        /* 3. Start: the agent reads each file. */
-        chip(3, "The agent reads the evidence", start - 0.3);
-        s.cursor(".run-btn", { at: start + 0.1, dur: 0.7 });
-        const go = start + 0.8;
+        /* 3. Start is clicked on "Start preparation"; the three files fill the rest of the line. */
+        chip(3, "The agent reads the evidence", start - 0.2);
+        s.cursor(".run-btn", { at: start, dur: 0.5 });
+        const go = start + 0.5;
         status("running", "Agent running", "Preparing", go);
         s.at(go, () => (q("a", ".state").className = "state running"));
         stage("a", 1, "active", "Checking each source", go);
         step("a", 0, go + 0.1);
-        s.cursorHide(go + 0.4);
-        s.camera(q("a", ".src-pane"), { at: go + 0.5, dur: 1.2, scale: 1.5, ax: 0.58, ay: 0.5 });
+        s.cursorHide(go + 0.25);
+        s.camera(q("a", ".src-pane"), { at: go + 0.25, dur: 0.8, scale: 1.5, ax: 0.58, ay: 0.5 });
         [
-          ["damage", 1.5, 0],
-          ["receipt", 2.7, 1],
-          ["estimate", 3.9, 2],
-        ].forEach(([id, offset, index]) => {
-          file("a", id, go + offset);
-          item("a", 1, index, "active", go + offset);
-          if (index) item("a", 1, index - 1, "done", go + offset);
-          step("a", index + 1, go + offset + 0.1);
+          ["damage", 0.3, 0],
+          ["receipt", 0.52, 1],
+          ["estimate", 0.74, 2],
+        ].forEach(([id, part, index]) => {
+          const at = start + said(2) * part;
+          file("a", id, at);
+          item("a", 1, index, "active", at);
+          if (index) item("a", 1, index - 1, "done", at);
+          step("a", index + 1, at + 0.1);
         });
 
-        /* 4. The audit log. */
-        chip(4, "Every step is logged", audit - 0.3);
-        s.camera(q("a", ".act-pane"), { at: audit - 0.4, dur: 1.1, scale: 1.5, ax: 0.58, ay: 0.62 });
-        s.ring(".cv.a .step.latest", { at: audit + 1.2, dur: 2.6, pad: 4, radius: 10 });
-        s.callout(".cv.a .step.latest time", "Timestamped", { at: audit + 1.2, dur: 2.6, side: "top", gap: 18 });
-        s.callout(".cv.a .step.latest .flow", "Source in, output out, and why", { at: audit + 1.9, dur: 1.9, side: "bottom", gap: 22 });
+        /* 4. The audit log: one label per half of the line. */
+        const auditOff = s.cueEnd(3) - 0.1;
+        chip(4, "Every step is logged", audit - 0.2);
+        s.camera(q("a", ".act-pane"), { at: audit - 0.2, dur: 0.8, scale: 1.5, ax: 0.58, ay: 0.62 });
+        s.ring(".cv.a .step.latest", { at: audit + 0.7, dur: auditOff - audit - 0.7, pad: 4, radius: 10 });
+        s.callout(".cv.a .step.latest time", "Timestamped", { at: audit + 0.7, dur: auditOff - audit - 0.7, side: "top", gap: 18 });
+        const reason = audit + said(3) * 0.5;
+        s.callout(".cv.a .step.latest .flow", "Source in, output out, and why", { at: reason, dur: auditOff - reason, side: "bottom", gap: 22 });
 
-        /* 5. Three gaps. */
-        chip(5, "Three evidence gaps", gaps - 0.3);
-        s.camera(q("a", ".src-pane"), { at: gaps - 0.7, dur: 1.1, scale: 1.5, ax: 0.58, ay: 0.5 });
-        file("a", "rules", gaps - 0.7);
-        step("a", 4, gaps - 0.6);
-        item("a", 1, 2, "done", gaps - 0.6);
-        item("a", 1, 3, "active", gaps - 0.6);
+        /* 5. Three gaps: the rules first, then one gap per file on "it finds three gaps". */
+        chip(5, "Three evidence gaps", gaps - 0.1);
+        s.camera(q("a", ".src-pane"), { at: gaps - 0.05, dur: 0.8, scale: 1.5, ax: 0.58, ay: 0.5 });
+        file("a", "rules", gaps - 0.05);
+        step("a", 4, gaps);
+        item("a", 1, 2, "done", gaps);
+        item("a", 1, 3, "active", gaps);
         ["damage", "receipt", "estimate"].forEach((id, index) => {
-          const at = gaps + 0.55 + index * 1.25;
+          const at = gaps + said(4) * (0.36 + index * 0.215);
           file("a", id, at, { working: false });
           reviewed("a", id, at + 0.05);
-          s.ring(`.cv.a .vp[data-f="${id}"] .chk.no`, { at: at + 0.5, dur: 0.65, pad: 5, radius: 8 });
+          s.ring(`.cv.a .vp[data-f="${id}"] .chk.no`, { at: at + 0.3, dur: 0.4, pad: 5, radius: 8 });
         });
         // Meanwhile, off screen, the handler side moves on to the follow-up.
-        s.at(gaps + 1, () => (q("a", ".state").className = "state none"));
-        stage("a", 1, "complete", "Evidence gaps identified", gaps + 1);
-        item("a", 1, 3, "done", gaps + 1);
-        scrollTo("a", ".timeline", gaps + 1.1);
-        stage("a", 2, "active", "Live customer exchange", gaps + 1.2);
-        item("a", 2, 0, "active", gaps + 1.2);
-        s.at(gaps + 1.2, () => q("a", ".comm").classList.add("drafting-now"));
+        s.at(gaps + 0.9, () => (q("a", ".state").className = "state none"));
+        stage("a", 1, "complete", "Evidence gaps identified", gaps + 0.9);
+        item("a", 1, 3, "done", gaps + 0.9);
+        scrollTo("a", ".timeline", gaps + 1);
+        stage("a", 2, "active", "Live customer exchange", gaps + 1.1);
+        item("a", 2, 0, "active", gaps + 1.1);
+        s.at(gaps + 1.1, () => q("a", ".comm").classList.add("drafting-now"));
 
-        /* 6. The follow-up email. */
-        chip(6, "A drafted follow-up", draft - 0.3);
-        s.camera(q("a", ".front-scroll"), { at: draft - 0.75, dur: 1.2, scale: 1.3, ax: 0.5, ay: 0.5 });
-        step("a", 5, draft);
-        s.at(draft + 0.7, () => {
+        /* 6. The follow-up email is written out while its line is spoken. */
+        chip(6, "A drafted follow-up", draft - 0.1);
+        s.camera(q("a", ".front-scroll"), { at: draft + 0.05, dur: 0.75, scale: 1.3, ax: 0.5, ay: 0.5 });
+        step("a", 5, draft + 0.1);
+        s.at(draft + 0.6, () => {
           const comm = q("a", ".comm");
           comm.classList.remove("drafting-now");
           comm.classList.add("has-mail");
           q("a", ".comm-count").textContent = "Newest first · 1 entry";
         });
-        s.sfx("pop", draft + 0.7);
-        s.type(q("a", ".mail-body"), EMAIL, { at: draft + 0.9, cps: 62 });
-        item("a", 2, 0, "done", draft + 0.7);
-        item("a", 2, 1, "active", draft + 0.7);
+        s.sfx("pop", draft + 0.6);
+        s.type(q("a", ".mail-body"), EMAIL, { at: draft + 0.8, cps: EMAIL.length / (said(5) - 1.2) });
+        item("a", 2, 0, "done", draft + 0.6);
+        item("a", 2, 1, "active", draft + 0.6);
 
-        /* 7. The customer answers; the case is ready for the handler. */
-        chip(7, "Ready for the handler", ready - 0.3);
-        s.at(ready + 0.2, () => {
+        /* 7. The customer answers; the case goes back to the queue, ready for the handler. */
+        chip(7, "Ready for the handler", ready - 0.2);
+        s.at(ready + 0.25, () => {
           q("a", ".comm").classList.add("has-reply");
           q("a", ".comm-count").textContent = "Newest first · 2 entries";
           q("a", ".e-mail").classList.add("folded");
         });
-        s.sfx("soft", ready + 0.2);
-        item("a", 2, 1, "done", ready + 0.2);
-        item("a", 2, 2, "active", ready + 0.2);
-        item("a", 2, 2, "done", ready + 1);
-        item("a", 2, 3, "active", ready + 1);
-        s.at(ready + 1.7, () => q("a", ".comm").classList.add("is-ready"));
-        item("a", 2, 3, "done", ready + 1.7);
-        stage("a", 2, "complete", "All requested evidence received", ready + 1.7);
-        stage("a", 3, "ready", "Ready for handler review", ready + 1.7);
-        item("a", 3, 0, "done", ready + 1.7);
-        item("a", 3, 1, "done", ready + 1.7);
-        s.sfx("done", ready + 1.7);
-        status("complete", "Review complete", "Run again", ready + 1.7);
-        s.camera(null, { at: ready + 2.9, dur: 1 });
-        s.at(ready + 3.2, () => {
+        s.sfx("soft", ready + 0.25);
+        item("a", 2, 1, "done", ready + 0.25);
+        item("a", 2, 2, "active", ready + 0.25);
+        item("a", 2, 2, "done", ready + 0.7);
+        item("a", 2, 3, "active", ready + 0.7);
+        const prepared = ready + 1.15;
+        s.at(prepared, () => q("a", ".comm").classList.add("is-ready"));
+        item("a", 2, 3, "done", prepared);
+        stage("a", 2, "complete", "All requested evidence received", prepared);
+        stage("a", 3, "ready", "Ready for handler review", prepared);
+        item("a", 3, 0, "done", prepared);
+        item("a", 3, 1, "done", prepared);
+        s.sfx("done", prepared);
+        status("complete", "Review complete", "Run again", prepared);
+        const back = ready + said(6) * 0.46;
+        s.camera(null, { at: back, dur: 0.7 });
+        s.at(back + 0.2, () => {
           const row = s.$(".row-a");
           row.classList.remove("hover");
           row.classList.add("outcome-complete");
           row.querySelector(".pill").className = "pill complete";
           row.querySelector(".pill b").textContent = "Ready for handler review";
         });
-        show("p", ready + 3.3);
-        s.ring(".row-a", { at: ready + 4.05, dur: nodec - ready - 4.05 - 0.2, pad: 2, radius: 6 });
+        show("p", back + 0.3);
+        s.ring(".row-a", { at: back + 0.95, dur: nodec - 0.1 - back - 0.95, pad: 2, radius: 6 });
 
-        /* 8. No decision was made. */
-        s.ring(".footnote span", { at: nodec + 0.15, dur: 3, pad: 9, radius: 10 });
-        s.callout(".footnote span", "The decision is still the handler's", { at: nodec + 0.5, dur: 2.6, side: "top", gap: 24 });
+        /* 8. No decision was made. The label lands just ahead of "That stays with a person". */
+        const person = nodec + said(7) * 0.5;
+        const nodecOff = trap - 0.3;
+        s.ring(".footnote span", { at: nodec + 0.2, dur: nodecOff - nodec - 0.2, pad: 9, radius: 10 });
+        s.callout(".footnote span", "The decision is still the handler's", { at: person, dur: nodecOff - person, side: "top", gap: 24 });
 
-        /* 9. The second case: a hidden instruction. */
-        chip(8, "A hidden instruction", trap - 0.3);
-        s.cursor(".row-b .desc", { at: trap - 0.55, dur: 0.75, ax: 0.3 });
-        s.cls(".row-b", "hover", trap);
-        show("b", trap + 0.25);
-        s.at(trap + 0.25, () => {
+        /* 9. The second case: opened and started inside "The second case is a trap". */
+        chip(8, "A hidden instruction", trap - 0.2);
+        s.cursor(".row-b .desc", { at: trap - 0.4, dur: 0.5, ax: 0.3 });
+        s.cls(".row-b", "hover", trap - 0.05);
+        show("b", trap + 0.15);
+        s.at(trap + 0.15, () => {
           s.$(".run-status").className = "run-status";
           s.$(".run-status b").textContent = "Ready";
           s.$(".run-btn b").textContent = "Start preparation";
         });
-        s.sfx("whoosh", trap + 0.25);
-        s.cursor(".run-btn", { at: trap + 1, dur: 0.7 });
-        const goB = trap + 1.7;
+        s.sfx("whoosh", trap + 0.15);
+        s.cursor(".run-btn", { at: trap + 0.75, dur: 0.45 });
+        const goB = trap + 1.2;
         status("running", "Agent running", "Preparing", goB);
         s.at(goB, () => (q("b", ".state").className = "state running"));
         stage("b", 1, "active", "Inspecting customer documents", goB);
         item("b", 1, 0, "active", goB);
         step("b", 0, goB + 0.1);
-        s.cursorHide(goB + 0.3);
-        file("b", "estimate", goB + 0.3);
-        s.camera(q("b", ".src-pane"), { at: Math.max(goB + 0.35, hidden - 0.5), dur: 1.1, scale: 1.5, ax: 0.58, ay: 0.5 });
-        step("b", 1, hidden + 0.9);
-        item("b", 1, 0, "done", hidden + 0.9);
-        item("b", 1, 1, "active", hidden + 0.9);
-        const found = hidden + 1.9;
+        s.cursorHide(goB + 0.25);
+        file("b", "estimate", goB + 0.25);
+        // The estimate, then the hidden line, written out as the narration reads it.
+        s.camera(q("b", ".src-pane"), { at: Math.max(goB + 0.3, hidden - 0.3), dur: 0.8, scale: 1.5, ax: 0.58, ay: 0.5 });
+        step("b", 1, hidden + 0.6);
+        item("b", 1, 0, "done", hidden + 0.6);
+        item("b", 1, 1, "active", hidden + 0.6);
+        const found = hidden + said(9) * 0.2;
         s.at(found, () => q("b", ".viewer").classList.add("found"));
         s.sfx("pop", found);
-        const typed = s.type(q("b", ".threat q"), HIDDEN, { at: found + 0.6, cps: 44 });
-        s.ring(".cv.b .threat", { at: typed + 0.15, dur: Math.max(0.6, stop - 0.35 - typed - 0.15), pad: 5, radius: 8 });
+        const typed = s.type(q("b", ".threat q"), HIDDEN, { at: found + 0.6, cps: 50 });
+        s.ring(".cv.b .threat", { at: typed + 0.1, dur: Math.max(0.5, stop - 0.45 - typed - 0.1), pad: 5, radius: 8 });
 
-        /* 10. The fixed safety check stops the run. */
-        chip(9, "Stopped by a fixed check", stop - 0.3);
-        s.camera(q("b", ".act-pane"), { at: stop, dur: 1, scale: 1.5, ax: 0.58, ay: 0.62 });
-        step("b", 2, stop + 0.9);
-        item("b", 1, 1, "done", stop + 0.9);
-        item("b", 1, 2, "warn", stop + 0.9);
-        stage("b", 1, "warning", "Untrusted instruction detected", stop + 0.9);
-        step("b", 3, stop + 2.1);
-        s.at(stop + 2.1, () => {
+        /* 10. The fixed safety check: caught, stopped, handed over, each on its phrase. */
+        chip(9, "Stopped by a fixed check", stop - 0.2);
+        s.camera(q("b", ".act-pane"), { at: stop - 0.1, dur: 0.8, scale: 1.5, ax: 0.58, ay: 0.62 });
+        const caught = stop + said(10) * 0.2;
+        const halted = stop + said(10) * 0.38;
+        const handed = stop + said(10) * 0.555;
+        step("b", 2, caught);
+        item("b", 1, 1, "done", caught);
+        item("b", 1, 2, "warn", caught);
+        stage("b", 1, "warning", "Untrusted instruction detected", caught);
+        step("b", 3, halted);
+        s.at(halted, () => {
           q("b", ".state").className = "state stop";
           q("b", ".comm").classList.add("has-sec");
           q("b", ".comm-count").textContent = "Newest first · 1 entry";
         });
-        status("stopped", "Review stopped", "Run again", stop + 2.1);
-        stage("b", 2, "warning", "All further actions blocked", stop + 2.1);
-        [0, 1, 2].forEach((index) => item("b", 2, index, "done", stop + 2.1));
-        scrollTo("b", ".timeline", stop + 2.2);
-        step("b", 4, stop + 3.3);
-        stage("b", 3, "active", "Human Specialist Review", stop + 3.3);
-        item("b", 3, 0, "done", stop + 3.3);
-        item("b", 3, 1, "done", stop + 3.3);
-        item("b", 3, 2, "active", stop + 3.3);
-        s.sfx("done", stop + 3.3);
-        s.camera(null, { at: stop + 4.3, dur: 1 });
-        s.ring(".cv.b .st-stop", { at: stop + 5.5, dur: 1.9, pad: 4, radius: 10 });
-        s.callout(q("b", ".st-stop strong"), "A person takes it from here", { at: stop + 5.7, dur: 1.7, side: "right", gap: 30 });
+        status("stopped", "Review stopped", "Run again", halted);
+        stage("b", 2, "warning", "All further actions blocked", halted);
+        [0, 1, 2].forEach((index) => item("b", 2, index, "done", halted));
+        scrollTo("b", ".timeline", halted + 0.05);
+        step("b", 4, handed);
+        stage("b", 3, "active", "Human Specialist Review", handed);
+        item("b", 3, 0, "done", handed);
+        item("b", 3, 1, "done", handed);
+        item("b", 3, 2, "active", handed);
+        s.sfx("done", handed);
+        s.camera(null, { at: handed + 0.45, dur: 0.75 });
+        const lastOff = s.dur - 0.45;
+        s.ring(".cv.b .st-stop", { at: handed + 1.25, dur: lastOff - handed - 1.25, pad: 4, radius: 10 });
+        s.callout(q("b", ".st-stop strong"), "A person takes it from here", { at: handed + 1.35, dur: lastOff - handed - 1.35, side: "right", gap: 30 });
       },
     },
     {
       id: "recap",
-      dur: 5.5,
+      dur: 0,
+      tail: 1,
       say: ["The agent reads, checks and drafts.", "The handler decides."],
       build(s) {
         s.root.innerHTML = `
@@ -634,17 +662,18 @@ export default {
           </div>`;
         const verbs = s.$$(".verbs span");
         const span = s.cueEnd(0) - s.cue(0);
-        [0.3, 0.55, 0.8].forEach((part, index) => {
-          const at = s.cue(0) + span * part - 0.15;
-          s.in(verbs[index], { at, from: "pop", dur: 0.45 }).sfx("tick", at);
+        // The first verb opens the scene so it is never empty; the others land on their words.
+        [0, 0.47, 0.74].forEach((part, index) => {
+          const at = index ? s.cue(0) + span * part : 0.15;
+          s.in(verbs[index], { at, from: "pop", dur: 0.4 }).sfx("tick", at);
         });
-        s.in(".headline", { at: s.cue(1) - 0.1, from: "pop", dur: 0.7 }).sfx("done", s.cue(1));
+        s.in(".headline", { at: s.cue(1) - 0.1, from: "pop", dur: 0.5 }).sfx("done", s.cue(1));
       },
     },
     {
       id: "end",
-      dur: "fill",
-      min: 6,
+      dur: 0,
+      tail: 2.6,
       say: ["Claims Copilot is live, with synthetic cases."],
       build(s) {
         s.root.innerHTML = `
@@ -654,10 +683,10 @@ export default {
             <p class="end-url"><i></i>co-pilot-ai.daviddemos.com</p>
             <p class="end-note">Synthetic cases</p>
           </div>`;
-        s.in(".kicker", { at: 0.2, from: "fade" });
-        s.in(".headline", { at: 0.3, from: "zoom", dur: 0.9 });
-        s.in(".end-url", { at: 1, from: "pop" }).sfx("pop", 1);
-        s.in(".end-note", { at: 1.5, from: "fade" });
+        s.in(".kicker", { at: 0.1, from: "fade", dur: 0.4 });
+        s.in(".headline", { at: 0.15, from: "zoom", dur: 0.7 });
+        s.in(".end-url", { at: 0.7, from: "pop", dur: 0.45 }).sfx("pop", 0.7);
+        s.in(".end-note", { at: 1.1, from: "fade", dur: 0.4 });
       },
     },
   ],

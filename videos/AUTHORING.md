@@ -1,6 +1,6 @@
 # Writing an explainer film
 
-Each demo gets a 90-second, 1920x1080 explainer: motion graphics around a recreated
+Each demo gets a 1920x1080 explainer paced to its narration (about 65 to 80 seconds): motion graphics around a recreated
 interface, narrated in David's voice (first person). `films/stay.js` + `films/stay.css`
 are the reference; read them and `kit.js` before writing a film.
 

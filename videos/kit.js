@@ -1,4 +1,4 @@
-// Explainer kit: a seekable timeline for the 90-second demo explainers.
+// Explainer kit: a seekable timeline for the demo explainers.
 //
 // A film is a list of scenes. Each scene has narration lines and a build(s)
 // function that declares what happens and when, in seconds from the scene start.
