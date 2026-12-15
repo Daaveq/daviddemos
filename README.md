@@ -39,6 +39,24 @@ Checks every HTML entry point, the import map, the world modules and the files t
 | Page logic | `world/main.js`, `world/world.css`, `index.html` | Navigation, the four screens and their device controls, fallbacks. `world/scratches.svg` is the pane of glass over each screen; `world/wear.svg` is the scuffing on the control panels. |
 | three.js | `vendor/three/` | r187, vendored so the site still needs no install step. |
 
+### The intro film
+
+A first visit to the bare address opens on a still starfield with a slowly hovering camera and the line "Welcome, sound on for intro". A click starts the film (picture and sound together). At 1:33 the film dissolves into the live island with the camera in the same place; the voice carries on for another half minute while three tags and a contact line appear over the island. Opening a village stops the narration.
+
+| Part | Files | What it does |
+| --- | --- | --- |
+| Media | `assets/intro/` | The video team's handoff: idle loop and film as AV1 and H.264 (1080p and 720p), voice and music as two stems plus an MP3 mix, the first frame as a poster, and `cues.json` with every time, caption, tag and camera position. `HANDOFF.md` is their description and is not published. |
+| Player | `world/intro.js` | Idle state, click to start, captions, skip, the tags and contact line, stopping the narration. The sound is the clock; the picture is kept in step with it. |
+| Handoff | `handover()` in `world/main.js`, `filmCamera()` and `leaveFilm()` in `world/scene.js` | Four seconds before the handoff the island starts drawing under the film with the film camera's position and lens, the film fades out over 1.3 s, then the camera eases to the normal view. |
+
+- Who sees it: visitors without a village in the address who have not seen it before (remembered in local storage as `dd-intro`). Everyone else lands on the island and can replay it with the "Intro" button. `?intro=1` forces it, `?intro=0` suppresses it.
+- three.js and the world are not fetched until the click; they load while the film plays. If they are late, the film holds its last frame.
+- Files per device: AV1 where the browser reports smooth decoding, otherwise H.264, at 720p on small screens and slow connections.
+- The film is 16:9. Windows narrower than about 3:2 show it whole (letterboxed) rather than cropped; the live camera matches either way.
+- Reduced motion shows the still frame in place of the loop. Without WebGL there is no intro, only the static page.
+- For checks: `window.__intro.seek(seconds, hold)` jumps to a time and can stay there; `window.__intro.phase` is `idle`, `film`, `after` or `done`.
+- The contact line links to the About village until the site has a contact destination (`.after-contact` in `index.html`).
+
 ### Rebuild the assets
 
 ```bash

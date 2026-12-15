@@ -1,7 +1,8 @@
 // Page logic: boots the 3D world, glues each HTML "screen" onto its 3D device,
 // and handles navigation between the island and the four villages.
 
-import { VILLAGE_IDS, VILLAGE_COLORS, createWorld, webglAvailable } from "./scene.js";
+import { VILLAGE_IDS, VILLAGE_COLORS, webglAvailable } from "./villages.js";
+import { createIntro } from "./intro.js";
 
 const doc = document.documentElement;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -145,12 +146,17 @@ function quadMatrix(w, h, p) {
   return `matrix3d(${a / w},${d / w},0,${g / w},${b / h},${e / h},0,${hh / h},0,0,1,0,${c},${f},0,1)`;
 }
 
+// Loads the 3D world and wires the page to it. Returns the running app, or nothing when
+// the page fell back to the static document. Nothing is drawn until app.open().
 async function boot() {
   if (params.has("static") || !webglAvailable()) return staticMode("WebGL 2 is not available");
 
   doc.classList.add("has-world");
   let world;
   try {
+    // three.js and the world are fetched here, not with the page: the intro's still
+    // frame stays light, and the island loads while the film plays
+    const { createWorld } = await import("./scene.js");
     world = await createWorld({
       canvas: $("#world"),
       reducedMotion,
@@ -288,6 +294,7 @@ async function boot() {
     if (id === current && world.state.mode !== "flying") return;
     const mine = ++token;
     current = id;
+    if (id) introFilm?.stopNarration();   // the intro's voice makes way for the page
     if (id !== "demos") player.close({ focus: false });
     world.setHover(null);
     if (push) {
@@ -348,6 +355,7 @@ async function boot() {
     const brand = e.target.closest(".brand");
     if (brand && current) { e.preventDefault(); go(null); }
   });
+  const filming = () => doc.classList.contains("intro-gate") || doc.classList.contains("intro-film");
   world.onPick((id) => go(id));
   world.onHover((id) => {
     for (const k of VILLAGE_IDS) labels[k].classList.toggle("is-hover", k === id);
@@ -355,6 +363,7 @@ async function boot() {
   window.addEventListener("keydown", (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (filming()) return;   // the intro film covers the island
     if (player.current) {   // while a film is up, Esc returns to the list and the other keys belong to the film
       if (e.key === "Escape") unwatch();
       return;
@@ -386,10 +395,19 @@ async function boot() {
   const pt = {};
   const labelDepth = {};
   let labelOrder = "";
+  const app = { world, go, opened: false, pin: null, open };
+  let frameWaits = [];
+  app.frames = (n) => new Promise((resolve) => frameWaits.push({ n, resolve }));
   world.onFrame(() => {
+    app.pin?.();      // the intro film holds the camera during its handoff
+    introFilm?.place();    // and places its tags over the island afterwards
+    if (frameWaits.length) {
+      for (const w of frameWaits) if (--w.n <= 0) w.resolve();
+      frameWaits = frameWaits.filter((w) => w.n > 0);
+    }
     const st = world.state;
     const showLabels = st.mode === "world" || (st.mode === "flying" && !st.target && st.progress > 0.55);
-    labelsEl.classList.toggle("is-visible", showLabels && !doc.classList.contains("is-loading"));
+    labelsEl.classList.toggle("is-visible", showLabels && !doc.classList.contains("is-loading") && !filming());
     if (showLabels) {
       for (const id of VILLAGE_IDS) {
         world.labelPoint(id, pt);
@@ -421,26 +439,97 @@ async function boot() {
   });
 
   // ---- go ----
-  doc.classList.add("is-loading");
-  setChrome(null);
-  world.start();
-  await document.fonts?.ready;
-  loaderNote.textContent = "Ready.";
-  doc.classList.remove("is-loading");
-  doc.classList.add("is-ready");
-  setTimeout(() => loader.remove(), 900);
+  // fromFilm: the intro film is about to hand over, so the camera is the film's and the
+  // page opens on the island whatever the address says.
+  async function open({ fromFilm = false } = {}) {
+    if (app.opened) return;
+    app.opened = true;
+    doc.classList.add("is-loading");
+    setChrome(null);
+    world.start();
+    await document.fonts?.ready;
+    loaderNote.textContent = "Ready.";
+    doc.classList.remove("is-loading");
+    doc.classList.add("is-ready");
+    setTimeout(() => loader.remove(), 900);
+    if (introFilm) $(".replay").hidden = false;
 
-  const first = route();
-  history.replaceState({ village: first.village, film: first.film }, "");
-  if (first.village) {
-    world.snapshotPose();
-    go(first.village, { push: false, focus: false });
-    if (first.film) player.open(first.film, { autoplay: false });
-  } else if (reducedMotion) {
-    world.snapshotPose();
-  } else {
-    world.openingShot();
+    if (fromFilm) {
+      history.replaceState({ village: null, film: null }, "", location.pathname + location.search);
+      return;
+    }
+    const first = route();
+    history.replaceState({ village: first.village, film: first.film }, "");
+    if (first.village) {
+      world.snapshotPose();
+      go(first.village, { push: false, focus: false });
+      if (first.film) player.open(first.film, { autoplay: false });
+    } else if (reducedMotion) {
+      world.snapshotPose();
+    } else {
+      world.openingShot();
+    }
   }
+
+  return app;
 }
 
-boot();
+// ---- the intro film in front of the island (world/intro.js) ----
+let app = null;
+let booting = null;
+const startApp = () => (booting ??= boot().then((a) => (app = a ?? null)));
+const endGate = () => doc.classList.remove("intro-gate", "intro-film");
+
+// From a few seconds before the film's handoff: draw the island behind the film with the
+// camera exactly where the film camera is, dissolve the film into it, then ease to the
+// normal view and give the visitor the controls.
+async function handover() {
+  const a = await startApp();           // if it is still loading, the film holds its last frame
+  if (introFilm.phase !== "film") return;    // skipped in the meantime
+  if (!a) { endGate(); introFilm.finish(); return; }   // no 3D here: the film ends on the plain page
+  introFilm.attachWorld(a.world);
+  a.pin = () => {
+    const cam = introFilm.cameraAt(introFilm.time);
+    a.world.filmCamera(cam.position, cam.target, introFilm.fovFor(window.innerWidth, window.innerHeight));
+  };
+  a.pin();
+  if (a.opened) a.world.setPaused(false); else await a.open({ fromFilm: true });
+  await Promise.all([introFilm.until(introFilm.handoffAt), a.frames(24)]);   // on time, and not before the island has really been drawn
+  if (introFilm.phase !== "film") return;
+  doc.classList.replace("intro-gate", "intro-film");
+  // reduced motion: no camera move afterwards, so the film dissolves straight into the normal view
+  if (reducedMotion) { a.pin = null; a.world.leaveFilm(); }
+  await introFilm.reveal(1300);
+  a.pin = null;
+  doc.classList.remove("intro-film", "is-flying");
+  if (a.world.state.mode === "film") a.world.leaveFilm();
+}
+
+const introFilm = createIntro({
+  reducedMotion,
+  onStart() {
+    if (app) { app.pin = null; app.world.setPaused(true); }   // a replay: the island rests under the film
+    else setTimeout(startApp, 1500);                          // first the film's own start, then the island
+  },
+  onPreroll: handover,
+  onSkip() {
+    endGate();
+    if (!booting) { startApp().then((a) => a?.open()); return; }
+    booting.then((a) => {
+      if (!a) return;
+      a.pin = null;
+      if (!a.opened) { a.open(); return; }
+      a.world.setPaused(false);
+      if (a.world.state.mode === "film") a.world.leaveFilm(1.8);
+    });
+  },
+});
+window.__intro = introFilm;   // handy for debugging and automated checks, like window.__world
+document.addEventListener("click", (e) => { if (e.target.closest("[data-intro]")) introFilm?.play(); });
+
+if (introFilm && doc.classList.contains("intro-gate") && !params.has("static") && webglAvailable()) {
+  introFilm.showGate();
+} else {
+  endGate();
+  startApp().then((a) => a?.open());
+}

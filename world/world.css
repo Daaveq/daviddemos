@@ -453,6 +453,101 @@ html.has-world body::before { display: none; }
 [data-device="calculator"] .deck-step { --key: #f0a24a; --key-shadow: #9a6223; border-radius: 12px 12px 16px 16px !important; }
 [data-device="calculator"] .deck-exit { --key: #e5634f; --key-ink: #fff; --key-shadow: #8f3a2c; }
 
+/* ------------------------------------------------------------ intro film -- */
+/* First visit: a still starfield with a hovering camera, the film on a click, then the
+   live island. <html> carries .intro-gate while the film covers the page and .intro-film
+   while it fades into the island. See world/intro.js. */
+.film, .film-ui, .after { display: none; }
+.replay { display: none; }
+.has-world .replay:not([hidden]) {
+  display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px 6px; border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, .22); background: rgba(12, 9, 40, .6);
+  font-family: var(--pixel); font-size: 7px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+}
+.has-world .replay:hover, .has-world .replay:focus-visible { color: var(--ink); border-color: rgba(255, 255, 255, .6); }
+.has-world[data-view="screen"] .replay, .intro-sound .replay { display: none; }
+.has-world .topbar { transition: opacity .5s ease; }
+
+.intro-gate, .intro-gate body { overflow: hidden; height: 100%; }
+.intro-gate body > :not(.film, .film-ui, #world, script, style) { visibility: hidden !important; }
+.intro-film .intro, .intro-film .dock, .intro-film .topbar, .intro-film .site-foot { opacity: 0 !important; pointer-events: none; }
+.intro-film .labels { visibility: hidden; }
+
+.film:not([hidden]), .intro-gate .film { display: block; position: fixed; inset: 0; z-index: 60; overflow: hidden; background: var(--space); --fade: 1300ms; }
+.film::before { content: ""; position: absolute; inset: 0; background: url("../assets/intro/poster.webp") center / cover no-repeat; transition: opacity .6s ease; }
+.film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s ease; pointer-events: none; }
+.film[data-state="idle"] .film-idle.is-playing { opacity: 1; }
+.film[data-state="film"] .film-main, .film[data-state="out"] .film-main { opacity: 1; }
+.film[data-state="out"] { opacity: 0; pointer-events: none; transition: opacity var(--fade) ease; }
+.film[data-state="out"] .film-start, .film[data-state="film"] .film-start { display: none; }
+
+.film-start { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+.film-start:focus-visible { outline-offset: -8px; }
+.film-prompt {
+  display: inline-flex; align-items: center; gap: 14px; margin-top: 22vh; padding: 12px 16px 11px;
+  font-family: var(--pixel); font-size: clamp(8px, .8vw, 11px); line-height: 1.6; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink); text-shadow: 0 0 14px rgba(160, 140, 255, .8); animation: film-breathe 2.8s ease-in-out infinite;
+}
+.film-icon { flex: none; width: 2.6em; height: 2.6em; filter: drop-shadow(0 0 6px rgba(160, 140, 255, .9)); }
+.film-start:hover .film-prompt, .film-start:focus-visible .film-prompt { animation: none; opacity: 1; }
+@keyframes film-breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+.film-loading { display: none; position: absolute; left: 50%; bottom: 9vh; transform: translateX(-50%); margin: 0; font-family: var(--pixel); font-size: 8px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.film-loading::after { content: "…"; animation: blink 1s steps(2) infinite; }
+.film.is-buffering[data-state="film"] .film-loading { display: block; }
+
+.film-ui:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 64; pointer-events: none; }
+.film-buttons { position: absolute; right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); display: flex; gap: 8px; pointer-events: auto; }
+.film-buttons button {
+  padding: 8px 11px 7px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(12, 9, 40, .55);
+  font-family: var(--pixel); font-size: 7px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+}
+.film-buttons button:hover, .film-buttons button:focus-visible { color: var(--ink); border-color: rgba(255, 255, 255, .65); }
+.film-buttons .film-cc[aria-pressed="true"] { color: #1a0b3d; background: var(--ink); border-color: var(--ink); }
+.film-ui[data-phase="idle"] .film-cc { display: none; }
+.film-ui[data-phase="after"] .film-buttons { top: calc((var(--top-h) - 27px) / 2); right: clamp(18px, 4vw, 40px); }
+.film-caption {
+  position: absolute; left: 50%; bottom: max(3.5vh, 18px); transform: translateX(-50%); margin: 0; width: max-content; max-width: min(760px, calc(100vw - 32px));
+  padding: 7px 13px 8px; border-radius: 8px; background: rgba(6, 4, 26, .62); text-align: center; text-wrap: balance;
+  font-family: var(--sans); font-weight: 500; font-size: clamp(15px, 1.35vw, 20px); line-height: 1.35; color: var(--ink);
+}
+.film-ui[data-phase="after"] .film-caption { bottom: 96px; }
+
+.after:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 11; pointer-events: none; }
+.after-tag { position: absolute; left: 0; top: 0; margin: 0; width: 0; height: 0; will-change: transform; }
+.after-tag > * { position: absolute; left: 0; opacity: 0; transition: opacity .7s ease, transform .7s cubic-bezier(.2, .9, .3, 1.4); }
+.after-star {
+  top: 0; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #fff; transform: scale(.2);
+  box-shadow: 0 0 6px 2px #fff, 0 0 18px 7px var(--c), 0 0 44px 16px color-mix(in srgb, var(--c) 45%, transparent);
+}
+.after-tag span {
+  top: 16px; transform: translate(-50%, 8px); white-space: nowrap; font-family: var(--pixel); font-size: clamp(7px, .62vw, 9px); letter-spacing: .12em;
+  padding: 5px 7px 4px; border-radius: 5px; background: rgba(6, 4, 26, .58);
+  color: var(--c); text-shadow: 0 0 10px color-mix(in srgb, var(--c) 70%, transparent);
+}
+.after-tag.is-on .after-star { opacity: 1; transform: scale(1); }
+.after-tag.is-on span { opacity: 1; transform: translate(-50%, 0); }
+.after-contact {
+  position: absolute; left: 50%; bottom: 58px; transform: translate(-50%, 8px); padding: 8px 12px 7px; white-space: nowrap; text-decoration: none;
+  font-family: var(--pixel); font-size: clamp(8px, .75vw, 11px); letter-spacing: .12em; color: var(--ink);
+  text-shadow: 0 0 12px rgba(160, 140, 255, .9), 0 1px 6px rgba(6, 4, 26, .95);
+  opacity: 0; visibility: hidden; transition: opacity .6s ease, transform .6s ease, visibility 0s .6s;
+}
+.after-contact.is-on { opacity: 1; visibility: visible; transform: translate(-50%, 0); pointer-events: auto; transition-delay: 0s; animation: film-breathe 2.4s ease-in-out .6s infinite; }
+.after-contact:hover, .after-contact:focus-visible { animation: none; text-decoration: underline; }
+
+/* The film is 16:9. On tall and squarish windows it is shown whole, with soft edges,
+   rather than cropped: the constellations reach the sides of the frame. */
+@media (max-aspect-ratio: 29/20) {
+  .film-main {
+    object-fit: contain !important;
+    -webkit-mask-image: linear-gradient(to bottom, transparent calc(50% - 28.125vw), #000 calc(50% - 28.125vw + 28px), #000 calc(50% + 28.125vw - 28px), transparent calc(50% + 28.125vw));
+    mask-image: linear-gradient(to bottom, transparent calc(50% - 28.125vw), #000 calc(50% - 28.125vw + 28px), #000 calc(50% + 28.125vw - 28px), transparent calc(50% + 28.125vw));
+  }
+  .film[data-state="film"]::before, .film[data-state="out"]::before { opacity: 0; }
+  .film-prompt { margin-top: 30vh; text-align: left; max-width: calc(100vw - 48px); }
+  .film-caption { bottom: max(14vh, 70px); font-size: 15px; }
+}
+
 /* ------------------------------------------------------------- responsive -- */
 @media (max-width: 899px) {
   .has-world .intro h1 { font-size: clamp(10px, 2.9vw, 13px); }
@@ -490,6 +585,9 @@ html.has-world body::before { display: none; }
   *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; }
   .has-world .screen { transition: none !important; }
   .screen-glass::before, .screen-glass::after { animation: none !important; }
+  /* the film still dissolves into the island: a fade is not motion, and a cut would show the seam */
+  .film[data-state="out"] { transition-duration: var(--fade) !important; }
+  .film-prompt, .after-contact.is-on { animation: none !important; opacity: 1; }
 }
 
 /* static (no WebGL) page uses normal document flow for the cards */

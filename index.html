@@ -13,6 +13,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="world/world.css">
+  <script>
+    // A first visit to the island itself opens on the intro film's still frame (world/intro.js).
+    // Decided here, before the first paint, so the page underneath never flashes.
+    (function () {
+      var seen = false;
+      try { seen = localStorage.getItem("dd-intro") === "seen"; } catch (e) {}
+      var q = new URLSearchParams(location.search);
+      if (q.has("static") || q.get("intro") === "0") return;
+      if (q.get("intro") === "1" || (!seen && !location.hash)) document.documentElement.classList.add("intro-gate");
+    })();
+  </script>
   <script type="importmap">
     {
       "imports": {
@@ -37,11 +48,36 @@
     </div>
   </div>
 
+  <!-- The intro film: a still starfield, then the film on a click, then the live island. See world/intro.js. -->
+  <div class="film" hidden>
+    <video class="film-idle" muted loop playsinline disablepictureinpicture preload="none" aria-hidden="true" tabindex="-1"></video>
+    <video class="film-main" muted playsinline disablepictureinpicture preload="none" aria-hidden="true" tabindex="-1"></video>
+    <button type="button" class="film-start" aria-label="Welcome, sound on for intro. Play the intro film.">
+      <span class="film-prompt">
+        <svg class="film-icon" viewBox="0 0 16 16" width="22" height="22" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M1 6h3V5h1V4h1V3h1v10H6v-1H5v-1H4v-1H1zM9 6h1v4H9zM11 4h1v1h1v6h-1v1h-1v-1h1V5h-1zM13 2h1v1h1v10h-1v1h-1v-1h1V3h-1z"/></svg>
+        <span>Welcome, sound on for intro</span>
+      </span>
+    </button>
+    <p class="film-loading" aria-hidden="true">Loading</p>
+  </div>
+  <div class="film-ui" hidden>
+    <p class="film-caption" hidden></p>
+    <div class="film-buttons">
+      <button type="button" class="film-cc" aria-pressed="false" aria-label="Captions">CC</button>
+      <button type="button" class="film-skip">Skip intro</button>
+    </div>
+  </div>
+  <div class="after" hidden>
+    <div class="after-tags" aria-hidden="true"></div>
+    <a class="after-contact" href="#about" data-go="about">&gt; GET IN TOUCH</a>
+  </div>
+
   <header class="topbar">
     <a class="brand" href="./" aria-label="David Demos, back to the island">
       <span class="brand-mark" aria-hidden="true"></span>
       <span>David Demos</span>
     </a>
+    <button type="button" class="replay" data-intro hidden><span aria-hidden="true">&#9654;</span> Intro</button>
   </header>
 
   <section class="intro" aria-labelledby="intro-title">
@@ -238,7 +274,7 @@
   <footer class="site-foot">Built by David · One useful experiment at a time</footer>
 
   <noscript>
-    <style>.loader, .dock, .deck, #world, .hint { display: none !important; }</style>
+    <style>.loader, .dock, .deck, #world, .hint, .film, .film-ui, .after { display: none !important; }</style>
   </noscript>
 </body>
 </html>

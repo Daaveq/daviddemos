@@ -11,14 +11,9 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { Pass, FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 
-export const VILLAGE_IDS = ["about", "demos", "articles", "tools"];
+import { VILLAGE_IDS, VILLAGE_COLORS, webglAvailable } from "./villages.js";
 
-export const VILLAGE_COLORS = {
-  about: "#ff9a6b",
-  demos: "#d07bff",
-  articles: "#7db4ff",
-  tools: "#6fe0a8",
-};
+export { VILLAGE_IDS, VILLAGE_COLORS, webglAvailable };
 
 const FOV = 38;
 const DEFAULT_PHI = 1.1; // camera angle from straight up, in the island view
@@ -33,15 +28,6 @@ const LIGHTMAPPED = [
 const ORBIT_TARGET = new THREE.Vector3(0, -4.5, 0);
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-
-export function webglAvailable() {
-  try {
-    const c = document.createElement("canvas");
-    return !!(window.WebGL2RenderingContext && c.getContext("webgl2"));
-  } catch {
-    return false;
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Idle pictures shown on the big screens while you are looking at the island.
@@ -537,6 +523,9 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
   let introShift = 0;
   let introShiftY = 0;
   let fitScale = 1;
+  // While the intro film hands over to the live island, the page pins the camera to the
+  // film camera's pose and lens (state.mode "film"); see world/intro.js and main.js.
+  const film = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), fov: FOV };
 
   const tmpM = new THREE.Matrix4();
   const tmpV = new THREE.Vector3();
@@ -622,7 +611,7 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
   const from = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
   const to = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
 
-  function goTo(id, { instant = false } = {}) {
+  function goTo(id, { instant = false, duration: fixedDuration = 0, lift: fixedLift = null } = {}) {
     if (state.flight) state.flight.resolve(false);
     from.pos.copy(camera.position);
     from.quat.copy(camera.quaternion);
@@ -637,17 +626,24 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
       orbit.vTheta = 0;
     }
     const dist = from.pos.distanceTo((id ? devicePose(id, to) : orbitPose(to)).pos);
-    const duration = instant || reducedMotion ? 0.001 : clamp(1.5 + dist * 0.016, 1.7, 2.6);
-    const lift = previous && id ? clamp(dist * 0.42, 3, 13) : clamp(dist * 0.07, 0, 5);
+    const duration = instant || reducedMotion ? 0.001 : fixedDuration || clamp(1.5 + dist * 0.016, 1.7, 2.6);
+    const lift = fixedLift ?? (previous && id ? clamp(dist * 0.42, 3, 13) : clamp(dist * 0.07, 0, 5));
     return new Promise((resolve) => {
-      state.flight = { t: 0, duration, lift, resolve };
+      state.flight = { t: 0, duration, lift, resolve, fromFov: camera.fov };
     });
   }
 
   function updateCamera(dt) {
     view.shiftTarget = state.target ? 0 : introShift;
     view.yTarget = state.target ? 0 : introShiftY;
-    if (state.mode === "world") {
+    let fov = FOV;
+    if (state.mode === "film") {
+      pose.pos.copy(film.pos);
+      pose.quat.copy(film.quat);
+      fov = film.fov;
+      view.shift = view.shiftTarget = 0;   // the film frames the island its own way
+      view.y = view.yTarget = 0;
+    } else if (state.mode === "world") {
       if (orbit.auto && !dragging) orbit.theta += dt * 0.035;
       orbit.theta += orbit.vTheta * dt;
       orbit.vTheta *= Math.exp(-dt * 3.2);
@@ -661,6 +657,7 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
       pose.pos.lerpVectors(from.pos, to.pos, e);
       pose.pos.y += Math.sin(Math.PI * e) * f.lift;
       pose.quat.slerpQuaternions(from.quat, to.quat, e);
+      fov = f.fromFov + (FOV - f.fromFov) * e;
       if (f.t >= 1) {
         state.mode = state.target ? "screen" : "world";
         state.flight = null;
@@ -673,6 +670,10 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
 
     camera.position.copy(pose.pos);
     camera.quaternion.copy(pose.quat);
+    if (Math.abs(camera.fov - fov) > 1e-4) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
 
     // gentle parallax while sitting in front of a screen
     const want = state.mode === "screen" && !reducedMotion && !coarse && !layoutFor(state.target).immersive ? 1 : 0;
@@ -830,6 +831,7 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
   let lastAvg = 0;
   let adapting = true;
   let running = true;
+  let raf = 0;
   let tick = 0;
 
   function animate(dt) {
@@ -886,8 +888,9 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
   }
 
   function loop() {
+    raf = 0;
     if (!running) return;
-    requestAnimationFrame(loop);
+    raf = requestAnimationFrame(loop);
     timer.update();
     const rawDt = timer.getDelta();
     const dt = Math.min(rawDt, 0.1);
@@ -941,8 +944,51 @@ export async function createWorld({ canvas, onProgress = () => {}, reducedMotion
     villages,
     state,
     size,
-    start() { timer.reset(); loop(); },
+    start() { running = true; timer.reset(); if (!raf) loop(); },
     stop() { running = false; },
+    /** Stop drawing while something covers the whole view (the intro film), and carry on after. */
+    setPaused(paused) {
+      if (running === !paused) return;
+      running = !paused;
+      if (running && !raf) loop();
+    },
+    /** Pin the camera to a pose from the intro film: position, look-at point, vertical field of view. */
+    filmCamera(position, target, fov) {
+      film.pos.fromArray(position);
+      tmpM.lookAt(film.pos, tmpV.fromArray(target), THREE.Object3D.DEFAULT_UP);
+      film.quat.setFromRotationMatrix(tmpM);
+      film.fov = fov;
+      if (state.flight) { state.flight.resolve(false); state.flight = null; }
+      state.mode = "film";
+      state.target = null;
+      state.progress = 1;
+    },
+    /** Ease from the film's last pose to the normal island view, on the side the film ended on. */
+    leaveFilm(duration = 3.2) {
+      orbit.theta = Math.atan2(camera.position.x, camera.position.z);
+      orbit.phi = DEFAULT_PHI;
+      orbit.zoom = 1;
+      orbit.vTheta = 0;
+      orbit.auto = !reducedMotion;
+      return goTo(null, { duration, lift: 0 });
+    },
+    /** A point in the world, as window coordinates. */
+    project(x, y, z, out) { return toScreen(tmpV.set(x, y, z), out); },
+    /** A thin ring of light lying flat around a point; the intro's tags ride on it. */
+    addRing(centre, radius) {
+      const points = Array.from({ length: 192 }, (_, i) => {
+        const a = (i / 192) * Math.PI * 2;
+        return new THREE.Vector3(centre[0] + Math.cos(a) * radius, centre[1], centre[2] + Math.sin(a) * radius);
+      });
+      const material = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false });
+      const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points), material);
+      ring.visible = false;
+      scene.add(ring);
+      return {
+        setOpacity(v) { material.opacity = v; ring.visible = v > 0.004; },
+        remove() { scene.remove(ring); ring.geometry.dispose(); material.dispose(); },
+      };
+    },
     goTo,
     onFrame(cb) { frameCbs.push(cb); },
     onPick(cb) { onPick = cb; },

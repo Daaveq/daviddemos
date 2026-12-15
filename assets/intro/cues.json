@@ -1,0 +1,347 @@
+{
+ "version": "V4 (2026-12-15)",
+ "fps": 24,
+ "film_duration": 125.3,
+ "audio_duration": 125.3,
+ "handoff": 93.0,
+ "video_duration": 94.5,
+ "note": "All times are seconds from the moment the visitor clicks. The audio file is the clock.",
+ "camera": {
+  "film_fov_vertical_deg_at_16x9": 32.27,
+  "film_fov_horizontal_deg": 54.43,
+  "start": {
+   "t": 0.0,
+   "blender": {
+    "position": [
+     -76.0,
+     -241.579,
+     3.5
+    ],
+    "target": [
+     -43.0,
+     0.0,
+     10.0
+    ]
+   },
+   "three": {
+    "position": [
+     -76.0,
+     3.5,
+     241.579
+    ],
+    "target": [
+     -43.0,
+     10.0,
+     -0.0
+    ]
+   }
+  },
+  "handoff": {
+   "t": 93.0,
+   "blender": {
+    "position": [
+     53.984,
+     -78.268,
+     23.26
+    ],
+    "target": [
+     0.0,
+     0.0,
+     -8.539
+    ]
+   },
+   "three": {
+    "position": [
+     53.984,
+     23.26,
+     78.268
+    ],
+    "target": [
+     0.0,
+     -8.539,
+     -0.0
+    ]
+   }
+  },
+  "end_of_video": {
+   "t": 94.5,
+   "blender": {
+    "position": [
+     55.132,
+     -76.604,
+     23.215
+    ],
+    "target": [
+     0.0,
+     0.0,
+     -8.52
+    ]
+   },
+   "three": {
+    "position": [
+     55.132,
+     23.215,
+     76.604
+    ],
+    "target": [
+     0.0,
+     -8.52,
+     -0.0
+    ]
+   }
+  },
+  "note": "Film camera: 35 mm lens on a 36 mm wide sensor. Poses assume world.glb is the unscaled export of blender/world.blend."
+ },
+ "voice": [
+  {
+   "id": "A1",
+   "start": 4.0,
+   "end": 7.56,
+   "text": "Steve Jobs said something that has stuck with me my whole life:"
+  },
+  {
+   "id": "A2",
+   "start": 9.46,
+   "end": 11.82,
+   "text": "You can't connect the dots looking forward."
+  },
+  {
+   "id": "A3",
+   "start": 13.42,
+   "end": 16.1,
+   "text": "You can only connect them looking backwards."
+  },
+  {
+   "id": "B1",
+   "start": 18.71,
+   "end": 29.27,
+   "text": "For seven years I've worked in the creative field, with fantastic creatives, companies and projects, breaking down creative processes and ways of working."
+  },
+  {
+   "id": "D1",
+   "start": 33.77,
+   "end": 40.27,
+   "text": "I've also had the chance to build creative departments, keep them running, and shape them around the brands they serve."
+  },
+  {
+   "id": "E1",
+   "start": 45.27,
+   "end": 57.76,
+   "text": "And now I've been lucky enough to dig deep into a new technology: AI. It lets me build things I never could before, and it's taken me deeper into the creative world and how it really works."
+  },
+  {
+   "id": "F1",
+   "start": 63.76,
+   "end": 71.22,
+   "text": "Creativity. Operations. And AI. Three things that never looked connected, until now."
+  },
+  {
+   "id": "G1",
+   "start": 75.02,
+   "end": 78.67,
+   "text": "And all of it comes together, into one little island."
+  },
+  {
+   "id": "H1",
+   "start": 85.27,
+   "end": 90.23,
+   "text": "Welcome to the world I'm investing in, exploring, and teaching others to navigate."
+  },
+  {
+   "id": "I1",
+   "start": 97.23,
+   "end": 100.65,
+   "text": "I'm actively looking for real problems to solve."
+  },
+  {
+   "id": "I2",
+   "start": 102.95,
+   "end": 109.74,
+   "text": "So far that's AI education, AI 1:1s, agent building and workflow automation."
+  },
+  {
+   "id": "I3",
+   "start": 112.54,
+   "end": 115.68,
+   "text": "If you have a problem or an idea, get in touch."
+  },
+  {
+   "id": "I4",
+   "start": 118.08,
+   "end": 120.17,
+   "text": "Meanwhile, feel free to explore."
+  }
+ ],
+ "captions": [
+  {
+   "start": 4.0,
+   "end": 7.81,
+   "text": "Steve Jobs said something that has stuck with me my whole life:"
+  },
+  {
+   "start": 9.46,
+   "end": 12.07,
+   "text": "You can’t connect the dots looking forward."
+  },
+  {
+   "start": 13.42,
+   "end": 16.35,
+   "text": "You can only connect them looking backwards."
+  },
+  {
+   "start": 18.71,
+   "end": 22.18,
+   "text": "For seven years I’ve worked in the creative field,"
+  },
+  {
+   "start": 21.97,
+   "end": 26.17,
+   "text": "with fantastic creatives, companies and projects,"
+  },
+  {
+   "start": 26.01,
+   "end": 29.51,
+   "text": "breaking down creative processes and ways of working."
+  },
+  {
+   "start": 33.77,
+   "end": 36.7,
+   "text": "I’ve also had the chance to build creative departments,"
+  },
+  {
+   "start": 36.89,
+   "end": 40.29,
+   "text": "keep them running, and shape them around the brands they serve."
+  },
+  {
+   "start": 45.27,
+   "end": 50.55,
+   "text": "And now I’ve been lucky enough to dig deep into a new technology: AI."
+  },
+  {
+   "start": 50.85,
+   "end": 53.47,
+   "text": "It lets me build things I never could before,"
+  },
+  {
+   "start": 53.64,
+   "end": 58.0,
+   "text": "and it’s taken me deeper into the creative world and how it really works."
+  },
+  {
+   "start": 63.76,
+   "end": 67.5,
+   "text": "Creativity. Operations. And AI."
+  },
+  {
+   "start": 67.83,
+   "end": 71.47,
+   "text": "Three things that never looked connected, until now."
+  },
+  {
+   "start": 75.02,
+   "end": 77.2,
+   "text": "And all of it comes together,"
+  },
+  {
+   "start": 76.99,
+   "end": 78.93,
+   "text": "into one little island."
+  },
+  {
+   "start": 85.27,
+   "end": 87.69,
+   "text": "Welcome to the world I’m investing in,"
+  },
+  {
+   "start": 87.61,
+   "end": 90.47,
+   "text": "exploring, and teaching others to navigate."
+  },
+  {
+   "start": 97.23,
+   "end": 100.9,
+   "text": "I’m actively looking for real problems to solve."
+  },
+  {
+   "start": 102.95,
+   "end": 107.27,
+   "text": "So far that’s AI education, AI 1:1s,"
+  },
+  {
+   "start": 107.35,
+   "end": 109.98,
+   "text": "agent building and workflow automation."
+  },
+  {
+   "start": 112.54,
+   "end": 115.92,
+   "text": "If you have a problem or an idea, get in touch."
+  },
+  {
+   "start": 118.08,
+   "end": 120.42,
+   "text": "Meanwhile, feel free to explore."
+  }
+ ],
+ "after_handoff": {
+  "tags": [
+   {
+    "text": "AI EDUCATION & AI 1:1s",
+    "appear": 104.45,
+    "color": "#ffc79e"
+   },
+   {
+    "text": "AGENT BUILDING",
+    "appear": 107.4,
+    "color": "#8cccff"
+   },
+   {
+    "text": "WORKFLOW AUTOMATION",
+    "appear": 108.7,
+    "color": "#b8ffcc"
+   }
+  ],
+  "tag_orbit": {
+   "note": "In the film the three tags ride a thin ring above the island, 120 degrees apart, each a small glowing star with its label underneath.",
+   "blender": {
+    "centre": [
+     0,
+     0,
+     12.5
+    ],
+    "radius": 27,
+    "degrees_per_second": 11,
+    "first_tag_start_angle_deg": -108
+   },
+   "three": {
+    "centre": [
+     0,
+     12.5,
+     0
+    ],
+    "radius": 27
+   }
+  },
+  "contact_line": {
+   "text": "> GET IN TOUCH",
+   "appear": 114.79
+  },
+  "tags_and_contact_hide": 119.69,
+  "last_word_ends": 120.17,
+  "music_fades_out_by": 125.3
+ },
+ "optional": {
+  "site_address": {
+   "text": "daviddemos.com",
+   "appear": 88.57,
+   "note": "Burned into the film cut; left out of the web video. Show it as page text only if wanted."
+  }
+ },
+ "look": {
+  "background": "#06041a",
+  "label_font": "Press Start 2P",
+  "caption_font": "Manrope 500",
+  "caption_color": "#f4efff"
+ }
+}
