@@ -41,7 +41,7 @@ Checks every HTML entry point, the import map, the world modules and the files t
 
 ### The intro film
 
-A first visit to the bare address opens on a still starfield with a slowly hovering camera and the line "Welcome, sound on for intro". A click starts the film (picture and sound together). At 1:33 the film dissolves into the live island with the camera in the same place; the voice carries on for another half minute while three tags and a contact line appear over the island. Opening a village stops the narration.
+The bare address always opens on a welcome screen: a still starfield with a slowly hovering camera, the line "Welcome, sound on for intro", and two choices, "Play intro" and "Go straight to the site". "Play intro" starts the film (picture and sound together). At 1:33 the film dissolves into the live island with the camera in the same place; the voice carries on for another half minute while three tags and a contact line appear over the island. Opening a village stops the narration.
 
 | Part | Files | What it does |
 | --- | --- | --- |
@@ -49,7 +49,11 @@ A first visit to the bare address opens on a still starfield with a slowly hover
 | Player | `world/intro.js` | Idle state, click to start, captions, skip, the tags and contact line, stopping the narration. The sound is the clock; the picture is kept in step with it. |
 | Handoff | `handover()` in `world/main.js`, `filmCamera()` and `leaveFilm()` in `world/scene.js` | Four seconds before the handoff the island starts drawing under the film with the film camera's position and lens, the film fades out over 1.3 s, then the camera eases to the normal view. |
 
-- Who sees it: visitors without a village in the address who have not seen it before (remembered in local storage as `dd-intro`). Everyone else lands on the island and can replay it with the "Intro" button. `?intro=1` forces it, `?intro=0` suppresses it.
+- Who sees the welcome screen: everyone who opens the address without a village in it, every time. Links straight to a village skip it. The "Intro" button on the island plays the film again. `?intro=1` forces the welcome screen, `?intro=0` suppresses it.
+- Music: `world/sound.js` loops `assets/intro/music_loop.m4a` under the whole site, from the welcome screen on. Browsers allow sound only after the first click, tap or key press, so it starts at page load where the browser permits and at the first gesture otherwise. The "Sound" switch on the island turns it off (remembered as `dd-sound`); it is hidden while the film plays. The music steps aside while a demo's film plays.
+- The loop file is a stand-in cut from the film's music stem (10 s, with 0.25 s of lead-in and lead-out; the numbers are passed to `createAmbient` in `world/main.js`). Replace it with a proper loop from the video team.
+- Film sound today: voice stem plus the music-and-effects stem, so the site's loop fades out when the film starts and returns when the film's music ends. When a voice-and-effects track without music exists, use it as the film's only track and set `FILM_HAS_OWN_MUSIC` to false in `world/intro.js`: the loop then plays straight through.
+- Captions are on unless the visitor switches them off (remembered as `dd-intro-cc`); they are plain text with a shadow, no box.
 - three.js and the world are not fetched until the click; they load while the film plays. If they are late, the film holds its last frame.
 - Files per device: AV1 where the browser reports smooth decoding, otherwise H.264, at 720p on small screens and slow connections.
 - The film is 16:9. Windows narrower than about 3:2 show it whole (letterboxed) rather than cropped; the live camera matches either way.

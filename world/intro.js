@@ -21,7 +21,6 @@ const FILES = {
   mix: new URL("../assets/intro/intro_mix.mp3", import.meta.url).href,
 };
 const AV1 = 'video/webm; codecs="av01.0.08M.08"';
-const SEEN_KEY = "dd-intro";
 const CC_KEY = "dd-intro-cc";
 const PREROLL = 4;                 // seconds before the handoff at which the island starts drawing
 export const LETTERBOX = "(max-aspect-ratio: 29/20)";   // the same query is in world.css
@@ -46,7 +45,13 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const noop = () => {};
 
-export function createIntro({ reducedMotion = false, onStart = noop, onPreroll = noop, onSkip = noop, onEnd = noop } = {}) {
+// The film brings its own music today: the effects are mixed into the music stem. When the
+// video team delivers a voice-and-effects track without music, list that one file in
+// `tracks` below and set this to false: the site's looping music (world/sound.js) then
+// simply keeps playing under the film, with nothing to start or stop.
+export const FILM_HAS_OWN_MUSIC = true;
+
+export function createIntro({ reducedMotion = false, onStart = noop, onPreroll = noop, onWindDown = noop, onSkip = noop, onEnd = noop } = {}) {
   const doc = document.documentElement;
   const $ = (sel) => document.querySelector(sel);
   const root = $(".film");
@@ -56,6 +61,7 @@ export function createIntro({ reducedMotion = false, onStart = noop, onPreroll =
   const idle = $(".film-idle");
   const picture = $(".film-main");
   const startBtn = $(".film-start");
+  const enterBtn = $(".film-enter");
   const caption = $(".film-caption");
   const ccBtn = $(".film-cc");
   const skipBtn = $(".film-skip");
@@ -69,7 +75,7 @@ export function createIntro({ reducedMotion = false, onStart = noop, onPreroll =
 
   let phase = "off";        // off → idle → film → after → done
   let world = null;         // the 3D world, once main.js has it; places the tags
-  let captionsOn = store.get(CC_KEY) === "on";
+  let captionsOn = store.get(CC_KEY) !== "off";   // on unless the visitor switched them off
   let shownCaption = null;
   let raf = 0;
 
@@ -229,6 +235,8 @@ export function createIntro({ reducedMotion = false, onStart = noop, onPreroll =
 
     if (captionsOn) showCaption(captionAt(t));
     if (phase === "film" && !fired.preroll && t >= cues.handoff - PREROLL) { fired.preroll = true; onPreroll(); }
+    // the film's music is about to fade: time for the site's own to come back
+    if (!fired.windDown && t >= (cues.after_handoff.music_fades_out_by ?? cues.audio_duration) - 5) { fired.windDown = true; onWindDown(); }
     if (phase === "after") {
       updateAfter(t);
       if (t >= cues.audio_duration - 0.05 || (audioOk && tracks[0].live && primary.ended)) return finish();
@@ -383,7 +391,6 @@ export function createIntro({ reducedMotion = false, onStart = noop, onPreroll =
   function reveal(ms = 1300) {
     if (phase !== "film") return Promise.resolve(false);
     setPhase("after");
-    store.set(SEEN_KEY, "seen");
     skipBtn.textContent = "Stop intro";
     buildAfter();
     root.style.setProperty("--fade", `${ms}ms`);
@@ -420,7 +427,6 @@ export function createIntro({ reducedMotion = false, onStart = noop, onPreroll =
     if (phase === "after") return stopNarration({ quick: true });
     if (phase !== "idle" && phase !== "film") return;
     setPhase("done");
-    store.set(SEEN_KEY, "seen");
     for (const track of tracks) fade(track, 300);
     picture.pause();
     showCaption(null);
@@ -431,6 +437,7 @@ export function createIntro({ reducedMotion = false, onStart = noop, onPreroll =
   }
 
   startBtn.addEventListener("click", play);
+  enterBtn.addEventListener("click", skip);
   skipBtn.addEventListener("click", skip);
   ccBtn.addEventListener("click", () => setCaptions(!captionsOn));
   window.addEventListener("keydown", (e) => {
@@ -456,7 +463,6 @@ export function createIntro({ reducedMotion = false, onStart = noop, onPreroll =
     get phase() { return phase; },
     get time() { return clock.t; },
     get handoffAt() { return cues.handoff; },
-    get seen() { return store.get(SEEN_KEY) === "seen"; },
     /** Resolves true when the film reaches time t, false if it is skipped or ends first. */
     until(t) {
       if (phase !== "film" && phase !== "after") return Promise.resolve(false);

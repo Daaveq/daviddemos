@@ -53,7 +53,7 @@ for (const page of pages) {
 }
 
 // The 3D world: modules must parse, and every file they load must exist.
-const worldModules = ["world/main.js", "world/scene.js", "world/villages.js", "world/intro.js"];
+const worldModules = ["world/main.js", "world/scene.js", "world/villages.js", "world/intro.js", "world/sound.js"];
 for (const file of worldModules) {
   execFileSync(process.execPath, ["--check", file], { stdio: "inherit" });
   const source = readFileSync(file, "utf8");

@@ -53,8 +53,8 @@ sed -i -E \
   -e "s#(href|src)=\"(world/world\.css|world/main\.js)\"#\\1=\"\\2?v=$stamp\"#g" \
   -e "s#(three\.module\.min\.js)\"#\\1?v=$stamp\"#" \
   "$deploy_root/index.html"
-sed -i -E "s#\"\./(scene|villages|intro)\.js\"#\"./\\1.js?v=$stamp\"#g" "$deploy_root"/world/*.js
-sed -i -E "s#(assets/intro/[A-Za-z0-9_.]+)\"#\\1?v=$stamp\"#g" "$deploy_root/world/intro.js"
+sed -i -E "s#\"\./(scene|villages|intro|sound)\.js\"#\"./\\1.js?v=$stamp\"#g" "$deploy_root"/world/*.js
+sed -i -E "s#(assets/intro/[A-Za-z0-9_.]+)\"#\\1?v=$stamp\"#g" "$deploy_root/world/intro.js" "$deploy_root/world/main.js"
 sed -i -E "s#(videos/out/\\$\{id\}\.(mp4|jpg))\`#\\1?v=$stamp\`#g" "$deploy_root/world/main.js"
 sed -i -E "s#const FILM_V = \"\"#const FILM_V = \"?v=$stamp\"#" "$deploy_root/demos.html"
 sed -i -E \

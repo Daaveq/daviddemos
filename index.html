@@ -14,14 +14,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="world/world.css">
   <script>
-    // A first visit to the island itself opens on the intro film's still frame (world/intro.js).
-    // Decided here, before the first paint, so the page underneath never flashes.
+    // The bare address opens on the welcome screen: the intro film's still frame, with the
+    // choice to watch the intro or go straight to the site (world/intro.js). Decided here,
+    // before the first paint, so the page underneath never flashes.
     (function () {
-      var seen = false;
-      try { seen = localStorage.getItem("dd-intro") === "seen"; } catch (e) {}
       var q = new URLSearchParams(location.search);
       if (q.has("static") || q.get("intro") === "0") return;
-      if (q.get("intro") === "1" || (!seen && !location.hash)) document.documentElement.classList.add("intro-gate");
+      if (q.get("intro") === "1" || !location.hash) document.documentElement.classList.add("intro-gate");
     })();
   </script>
   <script type="importmap">
@@ -52,19 +51,23 @@
   <div class="film" hidden>
     <video class="film-idle" muted loop playsinline disablepictureinpicture preload="none" aria-hidden="true" tabindex="-1"></video>
     <video class="film-main" muted playsinline disablepictureinpicture preload="none" aria-hidden="true" tabindex="-1"></video>
-    <button type="button" class="film-start" aria-label="Welcome, sound on for intro. Play the intro film.">
-      <span class="film-prompt">
+    <div class="film-welcome">
+      <p class="film-prompt">
         <svg class="film-icon" viewBox="0 0 16 16" width="22" height="22" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M1 6h3V5h1V4h1V3h1v10H6v-1H5v-1H4v-1H1zM9 6h1v4H9zM11 4h1v1h1v6h-1v1h-1v-1h1V5h-1zM13 2h1v1h1v10h-1v1h-1v-1h1V3h-1z"/></svg>
         <span>Welcome, sound on for intro</span>
-      </span>
-    </button>
+      </p>
+      <div class="film-choices">
+        <button type="button" class="film-start"><span aria-hidden="true">&#9654;</span> Play intro</button>
+        <button type="button" class="film-enter quiet">Go straight to the site</button>
+      </div>
+    </div>
     <p class="film-loading" aria-hidden="true">Loading</p>
   </div>
   <div class="film-ui" hidden>
     <p class="film-caption" hidden></p>
     <div class="film-buttons">
-      <button type="button" class="film-cc" aria-pressed="false" aria-label="Captions">CC</button>
-      <button type="button" class="film-skip">Skip intro</button>
+      <button type="button" class="film-cc quiet has-dot" aria-pressed="true">Captions</button>
+      <button type="button" class="film-skip quiet">Skip intro</button>
     </div>
   </div>
   <div class="after" hidden>
@@ -77,7 +80,10 @@
       <span class="brand-mark" aria-hidden="true"></span>
       <span>David Demos</span>
     </a>
-    <button type="button" class="replay" data-intro hidden><span aria-hidden="true">&#9654;</span> Intro</button>
+    <div class="topbar-tools">
+      <button type="button" class="replay quiet" data-intro hidden>Intro</button>
+      <button type="button" class="sound-toggle quiet has-dot" data-sound aria-pressed="true" hidden>Sound</button>
+    </div>
   </header>
 
   <section class="intro" aria-labelledby="intro-title">

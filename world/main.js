@@ -2,7 +2,8 @@
 // and handles navigation between the island and the four villages.
 
 import { VILLAGE_IDS, VILLAGE_COLORS, webglAvailable } from "./villages.js";
-import { createIntro } from "./intro.js";
+import { createIntro, FILM_HAS_OWN_MUSIC } from "./intro.js";
+import { createAmbient } from "./sound.js";
 
 const doc = document.documentElement;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -453,6 +454,7 @@ async function boot() {
     doc.classList.add("is-ready");
     setTimeout(() => loader.remove(), 900);
     if (introFilm) $(".replay").hidden = false;
+    if (ambient) $(".sound-toggle").hidden = false;
 
     if (fromFilm) {
       history.replaceState({ village: null, film: null }, "", location.pathname + location.search);
@@ -505,14 +507,42 @@ async function handover() {
   if (a.world.state.mode === "film") a.world.leaveFilm();
 }
 
+// ---- music: one loop under the whole site (world/sound.js) ----
+// The stand-in loop is 10 s long with a quarter of a second of lead-in and lead-out.
+const ambient = !params.has("static") && webglAvailable()
+  ? createAmbient({ url: new URL("../assets/intro/music_loop.m4a", import.meta.url).href, loopStart: 0.25, loopLength: 10 })
+  : null;
+if (ambient) {
+  const toggle = $(".sound-toggle");
+  const show = (on) => { toggle.setAttribute("aria-pressed", String(on)); toggle.setAttribute("aria-label", on ? "Sound is on. Turn the music off" : "Sound is off. Turn the music on"); };
+  show(ambient.on);
+  ambient.onChange(show);
+  toggle.addEventListener("click", () => ambient.setOn(!ambient.on));
+  // a demo's film has its own narration: the music steps aside while one plays
+  const playing = new Set();
+  const others = (e) => e.target instanceof HTMLVideoElement && !e.target.closest(".film");
+  document.addEventListener("play", (e) => { if (others(e) && !e.target.muted) { playing.add(e.target); ambient.duck("video", 0, 0.6); } }, true);
+  for (const type of ["pause", "ended", "emptied"]) {
+    document.addEventListener(type, (e) => { if (others(e) && playing.delete(e.target) && !playing.size) ambient.duck("video", 1, 1.5); }, true);
+  }
+}
+window.__ambient = ambient;   // for checks, like window.__world
+// While the film plays its own music, the loop makes way and returns when that music ends.
+const musicBack = (seconds) => ambient?.duck("film", 1, seconds);
+
 const introFilm = createIntro({
   reducedMotion,
+  onWindDown: () => musicBack(4),
+  onEnd: () => musicBack(3),
   onStart() {
+    ambient?.unlock();
+    if (FILM_HAS_OWN_MUSIC) ambient?.duck("film", 0, 1.6);
     if (app) { app.pin = null; app.world.setPaused(true); }   // a replay: the island rests under the film
     else setTimeout(startApp, 1500);                          // first the film's own start, then the island
   },
   onPreroll: handover,
   onSkip() {
+    musicBack(1.5);
     endGate();
     if (!booting) { startApp().then((a) => a?.open()); return; }
     booting.then((a) => {
