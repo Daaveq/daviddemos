@@ -495,8 +495,12 @@ html.has-world body::before { display: none; }
 @keyframes film-breathe { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
 .film-choices { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 /* the two choices are plain text; the intro is the brighter of the two */
-.film-choices .quiet { font-size: 11px; letter-spacing: .26em; padding: 9px 2px 8px; }
-.film-start.quiet { color: rgba(244, 239, 255, .92); text-shadow: 0 0 18px rgba(170, 150, 255, .75), 0 1px 10px rgba(6, 4, 26, .9); }
+.film-choices .quiet { padding: 10px 2px 9px; }
+.film-choices .quiet::after { display: none; }   /* no line under these two */
+.film-start.quiet { font-size: clamp(14px, 1.25vw, 17px); letter-spacing: .3em; color: rgba(244, 239, 255, .92); text-shadow: 0 0 18px rgba(170, 150, 255, .75), 0 1px 10px rgba(6, 4, 26, .9); transition: color .3s ease, text-shadow .3s ease; }
+.film-start.quiet:hover, .film-start.quiet:focus-visible { color: #fff; text-shadow: 0 0 26px rgba(190, 170, 255, 1), 0 1px 10px rgba(6, 4, 26, .9); }
+.film-enter.quiet { font-size: 9px; letter-spacing: .24em; color: rgba(244, 239, 255, .42); }
+.film-enter.quiet:hover, .film-enter.quiet:focus-visible { color: rgba(244, 239, 255, .85); }
 .film-loading { display: none; position: absolute; left: 50%; bottom: 9vh; transform: translateX(-50%); margin: 0; font-family: var(--pixel); font-size: 8px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .film-loading::after { content: "…"; animation: blink 1s steps(2) infinite; }
 .film.is-buffering[data-state="film"] .film-loading { display: block; }
