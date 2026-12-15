@@ -508,10 +508,15 @@ async function handover() {
 }
 
 // ---- music: one loop under the whole site (world/sound.js) ----
-// The loop is the video team's ambient track, all 80 s of it, with a quarter of a second
-// of its own end before it and of its own start after it (see world/sound.js).
+// Two pieces: a short calm one for the welcome screen (cut from the film's opening) and
+// the video team's 80 s ambient track for the site itself. Each file has a quarter of a
+// second of its own end before it and of its own start after it (see world/sound.js).
+const gated = doc.classList.contains("intro-gate") && !params.has("static") && webglAvailable();
 const ambient = !params.has("static") && webglAvailable()
-  ? createAmbient({ url: new URL("../assets/intro/music_loop.m4a", import.meta.url).href, loopStart: 0.25, loopLength: 80, level: 0.6 })
+  ? createAmbient({
+    welcome: { url: new URL("../assets/intro/welcome_loop.m4a", import.meta.url).href, loopStart: 0.25, loopLength: 16.5, level: 0.9 },
+    site: { url: new URL("../assets/intro/music_loop.m4a", import.meta.url).href, loopStart: 0.25, loopLength: 80, level: 0.6 },
+  }, gated ? "welcome" : "site")
   : null;
 if (ambient) {
   const toggle = $(".sound-toggle");
@@ -528,8 +533,9 @@ if (ambient) {
   }
 }
 window.__ambient = ambient;   // for checks, like window.__world
-// While the film plays its own music, the loop makes way and returns when that music ends.
-const musicBack = (seconds) => ambient?.duck("film", 1, seconds);
+// While the film plays its own music, the loop makes way. When that music ends, or the
+// visitor goes straight in, the site's own piece takes over from the welcome one.
+const musicBack = (seconds) => { ambient?.use("site", seconds); ambient?.duck("film", 1, seconds); };
 
 const introFilm = createIntro({
   reducedMotion,
@@ -558,9 +564,10 @@ const introFilm = createIntro({
 window.__intro = introFilm;   // handy for debugging and automated checks, like window.__world
 document.addEventListener("click", (e) => { if (e.target.closest("[data-intro]")) introFilm?.play(); });
 
-if (introFilm && doc.classList.contains("intro-gate") && !params.has("static") && webglAvailable()) {
+if (introFilm && gated) {
   introFilm.showGate();
 } else {
   endGate();
+  ambient?.use("site", 0);
   startApp().then((a) => a?.open());
 }
