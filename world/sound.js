@@ -14,7 +14,7 @@ const store = {
   set(key, value) { try { localStorage.setItem(key, value); } catch { /* nothing to remember */ } },
 };
 
-export function createAmbient({ url, loopStart, loopLength, level = 0.5 }) {
+export function createAmbient({ url, loopStart, loopLength, level = 0.9 }) {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return null;
   let on = store.get(KEY) !== "off";

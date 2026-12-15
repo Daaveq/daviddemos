@@ -493,14 +493,10 @@ html.has-world body::before { display: none; }
 }
 .film-icon { flex: none; width: 2.6em; height: 2.6em; filter: drop-shadow(0 0 6px rgba(160, 140, 255, .9)); }
 @keyframes film-breathe { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
-.film-choices { display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.film-start {
-  padding: 13px 26px 12px 24px; border-radius: 999px; border: 1px solid rgba(244, 239, 255, .38); background: rgba(244, 239, 255, .04);
-  font-family: var(--sans); font-weight: 600; font-size: 11px; line-height: 1; letter-spacing: .22em; text-transform: uppercase; color: var(--ink);
-  backdrop-filter: blur(3px); transition: background .35s ease, border-color .35s ease, box-shadow .35s ease, letter-spacing .35s ease;
-}
-.film-start span { margin-right: 10px; font-size: 8px; vertical-align: 1px; opacity: .8; }
-.film-start:hover, .film-start:focus-visible { outline: none; background: rgba(244, 239, 255, .12); border-color: rgba(244, 239, 255, .85); box-shadow: 0 0 34px -6px rgba(170, 150, 255, .9); letter-spacing: .26em; }
+.film-choices { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+/* the two choices are plain text; the intro is the brighter of the two */
+.film-choices .quiet { font-size: 11px; letter-spacing: .26em; padding: 9px 2px 8px; }
+.film-start.quiet { color: rgba(244, 239, 255, .92); text-shadow: 0 0 18px rgba(170, 150, 255, .75), 0 1px 10px rgba(6, 4, 26, .9); }
 .film-loading { display: none; position: absolute; left: 50%; bottom: 9vh; transform: translateX(-50%); margin: 0; font-family: var(--pixel); font-size: 8px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .film-loading::after { content: "…"; animation: blink 1s steps(2) infinite; }
 .film.is-buffering[data-state="film"] .film-loading { display: block; }
