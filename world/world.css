@@ -165,11 +165,6 @@ body::before {
 .tv-copy .bio strong { color: #fff; }
 .tv-copy .status { margin-top: 1em; display: inline-flex; align-items: center; gap: .6em; font-size: .82em; font-weight: 700; padding: .45em .9em; border-radius: 99em; background: rgba(99, 255, 122, .12); border: 1px solid rgba(99, 255, 122, .4); }
 .status-dot { width: .6em; height: .6em; border-radius: 50%; background: #63ff7a; box-shadow: 0 0 .7em #63ff7a; animation: pulse 1.8s ease-in-out infinite; }
-.tv-guide { margin-top: 1.5em; display: grid; grid-template-columns: repeat(3, 1fr); gap: .7em; }
-.screen .tv-guide button { text-align: left; padding: .7em .9em; border-radius: .7em; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .16); font-weight: 700; font-size: .92em; transition: background .15s, transform .15s; }
-.tv-guide button:hover, .tv-guide button:focus-visible { background: rgba(255, 209, 102, .22); transform: translateY(-2px); }
-.tv-guide b { display: block; font-family: var(--term); font-size: 1.15em; font-weight: 400; color: #63ff7a; }
-.tv-guide i { display: block; font-style: normal; font-weight: 500; font-size: .82em; color: #c9c4d8; }
 
 /* -- arcade ---------------------------------------------------------------- */
 .screen[data-device="arcade"] {
@@ -577,7 +572,6 @@ html.has-world body::before { display: none; }
   .deck-step { min-width: 38px !important; height: 38px; font-size: 12px; }
   .tv-layout { grid-template-columns: 1fr; gap: 1.1em; }
   .tv-portrait { width: min(46%, 190px); }
-  .tv-guide { grid-template-columns: 1fr; }
   .arc-card { grid-template-columns: auto 1fr; }
   .arc-side { grid-column: 2; justify-self: start; grid-auto-flow: column; align-items: center; gap: .9em; }
   .arc-score span:nth-child(3) { display: none; }
