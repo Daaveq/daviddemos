@@ -508,10 +508,10 @@ async function handover() {
 }
 
 // ---- music: one loop under the whole site (world/sound.js) ----
-// The stand-in loop is 16.5 s long with a quarter of a second of lead-in and lead-out. It
-// is cut from the film's opening, the one stretch of the music stem with no effects in it.
+// The loop is the video team's ambient track, all 80 s of it, with a quarter of a second
+// of its own end before it and of its own start after it (see world/sound.js).
 const ambient = !params.has("static") && webglAvailable()
-  ? createAmbient({ url: new URL("../assets/intro/music_loop.m4a", import.meta.url).href, loopStart: 0.25, loopLength: 16.5 })
+  ? createAmbient({ url: new URL("../assets/intro/music_loop.m4a", import.meta.url).href, loopStart: 0.25, loopLength: 80, level: 0.6 })
   : null;
 if (ambient) {
   const toggle = $(".sound-toggle");

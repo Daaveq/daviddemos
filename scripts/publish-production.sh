@@ -39,12 +39,15 @@ for film in stay claims storia dora glossary campus capacity; do
 done
 
 # the intro film in front of the island (assets/intro/, from the video team's handoff).
-# The media is large and never edited in place, so link it when the deploy root is on
-# the same disk and copy it otherwise.
+# The videos are large, so they are linked when the deploy root is on the same disk.
 install -d -m 0755 "$deploy_root/assets/intro"
 for file in "$repo_root"/assets/intro/*; do
   case "$file" in *.md) continue ;; esac   # the video team's notes stay in the repository
-  ln -f "$file" "$deploy_root/assets/intro/" 2>/dev/null || install -m 0644 "$file" "$deploy_root/assets/intro/"
+  # only the big videos are linked: a linked file changes on the live site the moment the
+  # repository's copy is rewritten in place, so everything small is copied
+  if [ "$(stat -c %s "$file")" -gt 5000000 ] && ln -f "$file" "$deploy_root/assets/intro/" 2>/dev/null; then continue; fi
+  rm -f "$deploy_root/assets/intro/$(basename "$file")"
+  install -m 0644 "$file" "$deploy_root/assets/intro/"
 done
 
 # The CDN caches scripts, styles, images and videos for hours; stamp references with this publish time.
